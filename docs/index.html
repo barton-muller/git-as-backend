@@ -45,7 +45,7 @@
   ul.items li:first-child { border-top: 0; }
   ul.items li.done .t { text-decoration: line-through; color: var(--mut); }
   ul.items .t { flex: 1; min-width: 0; overflow-wrap: anywhere; cursor: text; } ul.items input[type=text] { flex: 1; min-width: 0; padding: .2rem .5rem; }
-  .swapbtn svg { width: 56px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .swapbtn svg { width: 64px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   ul.items input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 1.3rem; height: 1.3rem; min-width: 1.3rem; padding: 0; margin: 0; border: 2px solid var(--mut); border-radius: 50%; background: transparent; display: grid; place-content: center; cursor: pointer; flex: none; transition: background .12s, border-color .12s; }
   ul.items input[type=checkbox]:hover { border-color: var(--g); }
   ul.items input[type=checkbox]::after { content: ''; width: .35rem; height: .65rem; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px) scale(0); transition: transform .12s; }
@@ -126,8 +126,8 @@
       <div class="mut conn-sync"><span id="conn-check"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span id="conn-time"></span></div>
       <div class="actgrid">
         <button id="sync" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8M18.5 2v4h-4M5.5 22v-4h4"/></svg><span>Sync now</span></button>
-        <button id="copyai" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 2.5 10.5 13.5M21.5 2.5l-7 19-4-8.5-8.5-4z"/></svg><span>Copy for AI</span></button>
-        <button id="choose" type="button" class="swapbtn" aria-label="Change repo" title="Change repo"><svg viewBox="0 0 44 24" aria-hidden="true"><path d="M2 7.5a1 1 0 0 1 1-1h3.5l1.5 1.8H12a1 1 0 0 1 1 1V17H2zM31 7.5a1 1 0 0 1 1-1h3.5l1.5 1.8H41a1 1 0 0 1 1 1V17H31zM16 10h12M28 10l-3-3M28 15H16M16 15l3 3"/></svg></button>
+        <button id="copyai" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg><span>Copy for AI</span></button>
+        <button id="choose" type="button" class="swapbtn" aria-label="Change repo" title="Change repo"><svg viewBox="0 0 48 24" aria-hidden="true"><path d="M1 7.5a1 1 0 0 1 1-1h3.5l1.5 1.8H11a1 1 0 0 1 1 1V17H1zM36 7.5a1 1 0 0 1 1-1h3.5l1.5 1.8H46a1 1 0 0 1 1 1V17H36zM18 10h12M30 10l-3-3M30 15H18M18 15l3 3"/></svg></button>
         <button id="disconnect" class="danger" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/></svg><span>Sign out</span></button>
       </div>
       <div class="row"><button id="other" type="button" hidden>Edit from another device</button></div>

@@ -343,11 +343,33 @@ $('other').onclick = async () => {
   } catch (e) { fail(e); }
 };
 $('copyai').onclick = async () => {
-  const brief = `This list is stored as JSON in the git repo ${label()}${repoInfo?.branch ? `, branch ${repoInfo.branch}` : ''}, file ${FOLDER}/${FILE}.
-Format: {"v":1,"items":{"<id>":{"id":"<id>","text":"...","done":false,"updatedAt":"<ISO time>"}}}
-Rules: pull before editing; set updatedAt to the current time on every record you change (the newest wins when devices merge); delete by setting "deleted": true, never remove a record; keep other records untouched; commit to the same branch.
-Use your own git access to the repo. Do not paste access tokens into this brief.`;
-  try { await navigator.clipboard.writeText(brief); say('Copied. Paste it into your AI agent.'); } catch { say('Could not copy. Select the text yourself.', true); }
+  const branch = repoInfo?.branch || '';
+  const clone = mode === 'account' && repoInfo ? (provider === 'github' ? `https://github.com/${repoInfo.full}.git` : repoInfo.id) : '';
+  const brief = `Help me manage my list. It is stored as JSON in a git repo and shown in the "git-as-backend demo" page (https://barton-muller.github.io/git-as-backend/): a plain list of items I can tick off.
+
+Repo: ${label()}
+Branch: ${branch || 'the default branch'}
+${clone ? `Clone: git clone ${branch ? `--branch ${branch} ` : ''}${clone}\n` : ''}Sign in to the git host on this computer first (for example with: gh auth login), so git can push to this private repo. Do not write credentials into any file or commit.
+The page's file is ${FOLDER}/${FILE} (other apps may use other folders in the repo). Work inside that folder.
+
+What I might ask for:
+- Add, rename, tick off or remove items.
+- Tidy the list, or tell me what is still open.
+
+How to work:
+1. Clone the repo and stay on ${branch || 'the default branch'}. Run git pull before you start. The page also commits here.
+2. Edit ${FOLDER}/${FILE}. Keep it valid JSON and keep the format below.
+3. Commit with a short message and push. The page picks the change up the next time it syncs.
+4. Tell me what you changed.
+
+What the data means:
+- {"v":1,"items":{"<id>":{"id":"<id>","text":"...","done":false,"updatedAt":"<ISO time>"}}}
+- Never remove records. Delete by setting "deleted": true on the record. Set updatedAt to the current time on every record you change. The page merges per record and the newest updatedAt wins.
+- Leave records you did not mean to change exactly as they are.
+
+More: https://github.com/barton-muller/git-as-backend#readme
+`;
+  try { await navigator.clipboard.writeText(brief); say('Copied. Paste it into your AI chat or coding agent.'); } catch { say('Could not copy. Select the text yourself.', true); }
 };
 $('clear').onclick = () => { if (!confirm('Remove the list from this device?')) return; items = {}; base = null; store(K.base, null); dirty = false; persist(); render(); say('Cleared on this device.'); };
 
