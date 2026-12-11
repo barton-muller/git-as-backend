@@ -61,7 +61,10 @@
   .conn-sync { display: flex; align-items: center; gap: .4rem; font-size: .88rem; margin: .3rem 0 .6rem; } .conn-sync svg.i { color: var(--g); width: 16px; }
   .actgrid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; } .actgrid button { display: flex; align-items: center; justify-content: center; gap: .4rem; }
   button.danger { color: var(--r); border-color: var(--r); }
-  #repo-row { margin-top: .5rem; }
+  .repolist { display: grid; gap: .5rem; margin: .4rem 0 .6rem; } .repolist button { text-align: left; display: flex; align-items: center; gap: .5rem; } #pick .actgrid { grid-template-columns: 1fr 1fr; } #pick-out { grid-column: 1 / -1; }
+  .actgrid .wide { grid-column: 1 / -1; }
+  .actgrid button { white-space: nowrap; min-width: 0; }
+  .made { margin-top: 1.4rem; } .made ul { margin: .3rem 0 0; padding-left: 1.2rem; }
   .store { border: 1.8px dashed var(--g); border-radius: 10px; padding: 8px 10px; margin-top: .8rem; background: var(--bg); } .store h2 { margin-bottom: .2rem; font-size: .92rem; } .store pre { border: 0; padding: .2rem 0; max-height: 12rem; }
   [hidden] { display: none !important; }
 </style>
@@ -103,19 +106,26 @@
     </div>
 
     <div id="cloud-in" hidden>
+      <div id="pick" hidden>
+        <p><span id="pick-who"></span> Pick the repo for your data:</p>
+        <div id="repo-list" class="repolist"></div>
+        <div class="actgrid">
+          <button id="install" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add existing</span></button>
+          <button id="mkrepo" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New</span></button>
+          <button id="pick-out" class="danger" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/></svg><span>Sign out</span></button>
+        </div>
+      </div>
+      <div id="conn-view">
       <div class="conn"><span class="big"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><div><div>Syncing with <b id="conn-repo"></b></div><div class="mut" id="conn-who"></div></div></div>
       <div class="mut conn-sync"><span id="conn-check"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span id="conn-time"></span></div>
       <div class="actgrid">
         <button id="sync" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8M18.5 2v4h-4M5.5 22v-4h4"/></svg><span>Sync now</span></button>
-        <button id="copyai" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg><span>Copy for AI</span></button>
-        <button id="choose" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-3-3M17 17H4l3 3"/></svg><span>Choose another repo</span></button>
+        <button id="copyai" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 2.5 10.5 13.5M21.5 2.5l-7 19-4-8.5-8.5-4z"/></svg><span>Copy for AI</span></button>
+        <button id="choose" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5.5a1 1 0 0 1 1-1h3l1 1h3a1 1 0 0 1 1 1V10H2zM14 14.5a1 1 0 0 1 1-1h3l1 1h3a1 1 0 0 1 1 1V19H14zM13 7h5a3 3 0 0 1 3 3M16 5l-3 2 3 2M11 17H6a3 3 0 0 1-3-3M8 19l3-2-3-2"/></svg><span>Change repo</span></button>
         <button id="disconnect" class="danger" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/></svg><span>Sign out</span></button>
       </div>
-      <div id="repo-row" hidden>
-        <div class="row"><select id="repo" class="grow" aria-label="Repo"></select></div>
-        <div class="row"><button id="mkrepo" type="button">Use a private app-data repo</button><button id="install" type="button">Choose other repos</button></div>
-      </div>
       <div class="row"><button id="other" type="button" hidden>Edit from another device</button></div>
+      </div>
     </div>
 
     <div id="viewer" hidden>
@@ -128,6 +138,15 @@
       <h2><span id="json-name">list.json</span> <small id="json-sub"></small></h2>
       <pre id="raw-text"></pre>
     </div>
+  </section>
+  <section class="made">
+    <h2>Pages built with it</h2>
+    <ul>
+      <li><a href="https://barton-muller.github.io/find-your-self/">Go Find Yourself</a>: a trip planner that works on a phone with no signal.</li>
+      <li><a href="https://barton-muller.github.io/planhd/">PlanHD</a>: tasks, calendar and inbox in one calm day.</li>
+      <li><a href="https://github.com/barton-muller/fitotrack-githubsync">FitoTrack with git sync</a>: an Android fitness tracker that keeps workouts in your repo.</li>
+    </ul>
+    <p class="mut">All of them keep their data in a repo you own, each in its own folder.</p>
   </section>
 </main>
 <script type="module" src="./app.js"></script>

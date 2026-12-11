@@ -79,7 +79,7 @@ async function connect() {
       if (!provider) { mode = 'local'; store(K.mode, null); return; }
       const saved = json(K.repoInfo, null);
       if (saved && saved.id === load(K.repo)) repoInfo = saved;
-      else { const repos = await fillRepos(); repoInfo = repos.find((r) => r.id === $('repo').value) ?? null; saveRepo(); }
+      else { repoInfo = null; saveRepo(); await fillRepos(); }
       if (repoInfo) remote = await auth.store(repoInfo.id, { folder: FOLDER, branch: repoInfo.branch });
     } else if (mode === 'token') {
       const c = JSON.parse(sessionStorage.getItem(TOKEN) || 'null');
@@ -101,10 +101,13 @@ let repoList = [];
 const saveRepo = () => { store(K.repo, repoInfo?.id ?? null); store(K.repoInfo, repoInfo ? JSON.stringify(repoInfo) : null); };
 async function fillRepos() {
   repoList = await auth.repos();
-  $('repo').replaceChildren(...repoList.map((r) => new Option(r.full, r.id)));
-  const want = repoInfo?.id ?? load(K.repo);
-  if (want && repoList.some((r) => r.id === want)) $('repo').value = want;
+  renderRepoList();
   return repoList;
+}
+const folderIcon = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'i'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'); s.append(p); return s; };
+function renderRepoList() {
+  $('repo-list').replaceChildren(...repoList.map((r) => { const b = el('button', { type: 'button' }, folderIcon(), r.full); b.onclick = () => pickRepo(r); return b; }),
+    ...(repoList.length ? [] : [el('p', { className: 'mut', textContent: 'No repos yet. Press New.' })]));
 }
 
 const writable = () => remote && mode !== 'public';
@@ -181,7 +184,6 @@ function renderItems(target, list, readOnly) {
   return live.length;
 }
 
-let choosing = false;
 let shown = null; // the file chosen in the public viewer: { path, text }
 
 function render() {
@@ -219,7 +221,10 @@ function render() {
   $('conn-who').textContent = { demo: 'Kept in this browser, no account needed', account: loginName ? `Signed in as ${loginName}` : `Signed in with ${NAMES[provider] ?? 'your account'}`, token: 'Connected with an access token' }[mode] ?? '';
   $('sync').hidden = !writable(); $('copyai').hidden = !writable() || !remote;
   $('choose').hidden = mode !== 'account';
-  $('repo-row').hidden = mode !== 'account' || !(choosing || !repoInfo);
+  const picking = mode === 'account' && !repoInfo;
+  $('pick').hidden = !picking; $('conn-view').hidden = picking;
+  $('pick-who').textContent = loginName ? `Signed in as ${loginName}.` : 'Signed in.';
+  $('disconnect').classList.toggle('wide', mode !== 'account');
   $('install').hidden = provider !== 'github';
   $('other').hidden = mode !== 'demo';
   $('disconnect').lastElementChild.textContent = mode === 'account' ? 'Sign out' : 'Disconnect';
@@ -298,19 +303,21 @@ $('p-open').onclick = async () => {
 const leave = async () => {
   if (mode === 'account') await auth.signOut();
   sessionStorage.removeItem(TOKEN);
-  remote = null; remoteText = null; provider = null; repoInfo = null; choosing = false; saveRepo(); setMode('local'); dirty = Object.keys(items).length > 0; persist(); say('Disconnected. The list stays on this device.'); render();
+  remote = null; remoteText = null; provider = null; repoInfo = null; saveRepo(); setMode('local'); dirty = Object.keys(items).length > 0; persist(); say('Disconnected. The list stays on this device.'); render();
 };
 $('disconnect').onclick = leave; $('viewer-close').onclick = leave;
-$('repo').onchange = async () => {
-  repoInfo = repoList.find((r) => r.id === $('repo').value) ?? null; saveRepo(); choosing = false;
+async function pickRepo(r) {
+  repoInfo = r; saveRepo();
   base = null; store(K.base, null); remoteText = null; lastSync = 0;
-  try { remote = repoInfo ? await auth.store(repoInfo.id, { folder: FOLDER, branch: repoInfo.branch }) : null; } catch (e) { return fail(e); }
+  try { remote = await auth.store(r.id, { folder: FOLDER, branch: r.branch }); } catch (e) { return fail(e); }
   render(); sync();
-};
+}
 $('choose').onclick = async () => {
-  choosing = !choosing; render();
-  if (choosing && !repoList.length) { try { await fillRepos(); } catch (e) { fail(e); } }
+  repoInfo = null; saveRepo(); remote = null; remoteText = null; base = null; store(K.base, null); lastSync = 0; syncError = '';
+  render();
+  try { await fillRepos(); } catch (e) { fail(e); }
 };
+$('pick-out').onclick = leave;
 $('mkrepo').onclick = async () => {
   $('mkrepo').disabled = true; say('Setting up your app-data repo…');
   try {
@@ -318,8 +325,8 @@ $('mkrepo').onclick = async () => {
     const made = had ?? await auth.createRepo('app-data', { description: 'Data for apps built on git-as-backend' });
     const repos = had ? repoList : await fillRepos();
     const want = repos.find((r) => r.id === made.id);
-    if (!want) return say(`Created ${made.full}, but the app cannot see it yet. ${provider === 'github' ? 'Use "Choose other repos" and add it.' : 'Reload the list in a moment.'}`);
-    $('repo').value = want.id; await $('repo').onchange(); say(`Created ${made.full}.`);
+    if (!want) return say(`Created ${made.full}, but the app cannot see it yet. ${provider === 'github' ? 'Use "Add existing" and add it.' : 'Reload the list in a moment.'}`);
+    await pickRepo(want); say(had ? `Using ${made.full}.` : `Created ${made.full}.`);
   } catch (e) { fail(e); } finally { $('mkrepo').disabled = false; }
 };
 $('install').onclick = () => { location.href = auth.installUrl(); };
