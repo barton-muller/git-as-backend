@@ -8,8 +8,6 @@ export interface AuthOptions {
   codeberg?: { clientId: string; scope?: string };
   /** For GitLab and Codeberg: where the host sends the person back. */
   redirectUri?: string;
-  /** Where GitLab and Codeberg sign-ins are kept (default localStorage). */
-  storage?: { get(): unknown; set(v: unknown): unknown; del(): unknown };
   cleanUrl?: () => string;
   fetchImpl?: typeof fetch;
   [io: string]: unknown;
