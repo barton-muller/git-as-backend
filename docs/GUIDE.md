@@ -265,6 +265,7 @@ The stores share one implementation of everything that has to behave the same, a
 - The relay refuses any origin not in `ALLOWED_ORIGINS` and any redirect address outside those origins. Answers are `Cache-Control: no-store`.
 - Tokens pass through the relay in memory only. If you change the code, do not log or store them.
 - PKCE ties each code to the browser that asked for it, so a stolen code is useless.
+- **Folders, not repo names.** Pass `folder` so each app keeps to `<repo>/<folder>/` and several apps can share one repo. `auth.store()` defaults to the app name; `createClient()` and `storeFromUrl()` default to the whole repo, so pass `folder` there. Never assume a repo name: let people pick any repo. `app-data` is only the name the examples suggest for a new shared repo, and an app should reuse it if the person already has it, never require it.
 - **Tell people what a site can do.** An app installed on a repo can read and write every file in it, and so can the site that holds the token. The example page says so before sign-in and offers to set up a private repo called app-data, shared by all your apps (each keeps its own folder). Do the same.
 - The token lives in the browser's storage. Treat the site like any page that holds a login: no third-party scripts you do not trust.
 - **Protecting against XSS.** No browser storage is safe from a script that runs on your origin, so stop the injection and limit what a stolen token can do.
