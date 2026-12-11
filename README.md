@@ -1,5 +1,7 @@
 # pages-storage
 
+<p align="center"><img src="docs/img/demo.gif" width="320" alt="The demo: a list is edited on the device, synced to a remote, and merged with an edit from another device"></p>
+
 **Remote storage for static sites, using each person's own git account.** Your page reads and writes files in a git repo the person owns, on GitHub, GitLab, Codeberg or any Forgejo or Gitea server. No server, no database, no passwords. The data stays with its owner, with history, diffs and revert.
 
 It follows the [unhosted](https://unhosted.org/) idea: the app is static and the person's data lives where they choose. [remoteStorage](https://remotestorage.io/) pursued the same goal with a purpose-built protocol. Here the storage is a git host that people already have, which also gives history and files an AI agent can edit.
@@ -37,7 +39,7 @@ One GitHub App and one relay serve every site you list. All pages under one GitH
 
 **Size limit:** it suits settings, notes, plans and small records, not images, uploads or heavy write traffic: every save is a commit, and `read` and `write` handle files up to about 1 MB each. More in [Limits](docs/GUIDE.md#limits).
 
-**[Try the live example](https://barton-muller.github.io/pages-storage/).** Sign in with GitHub, use the demo (no account needed), or open *Advanced* and connect a repo on GitHub, GitLab or Codeberg with a token. It browses a repo and creates, edits and deletes text files. The source is [`docs/index.html`](docs/index.html) and [`docs/app.js`](docs/app.js).
+**[Try the live demo](https://barton-muller.github.io/pages-storage/).** A small list app that works on the device first and syncs to a git repo. Try it with no account (a pretend remote in your browser, with a button that simulates a second device), sign in with GitHub, connect any host with a token under *Advanced*, or open a public repo read-only. The source is [`docs/index.html`](docs/index.html) and [`docs/app.js`](docs/app.js), about 400 lines on top of `syncFiles()`.
 
 ## How this was built
 

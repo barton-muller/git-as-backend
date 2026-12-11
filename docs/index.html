@@ -4,92 +4,158 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https://api.github.com https://pages-storage-active.barton-fna.workers.dev https://codeberg.org https://gitlab.com; base-uri 'none'; form-action 'none'">
-<title>pages-storage example</title>
+<title>pages-storage demo</title>
 <style>
-  :root { --bg:#fffcf0; --fg:#100f0f; --mut:#6f6e69; --line:#d7d3c4; --box:#f2f0e5; --a:#205ea6; --g:#66800b; --r:#af3029; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#100f0f; --fg:#cecdc3; --mut:#878580; --line:#343331; --box:#1c1b1a; --a:#4385be; --g:#879a39; --r:#d14d41; } }
+  :root { --bg:#fffcf0; --fg:#100f0f; --mut:#6f6e69; --line:#d7d3c4; --box:#f2f0e5; --a:#205ea6; --g:#66800b; --r:#af3029; --o:#bc5215; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#100f0f; --fg:#cecdc3; --mut:#878580; --line:#343331; --box:#1c1b1a; --a:#4385be; --g:#879a39; --r:#d14d41; --o:#da702c; } }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; }
-  main { max-width: 40rem; margin: 0 auto; padding: 24px 16px 64px; }
-  h1 { font-size: 1.3rem; margin: 0 0 4px; }
+  main { max-width: 38rem; margin: 0 auto; padding: 20px 16px 64px; }
+  h1 { font-size: 1.25rem; margin: 0; }
   a { color: var(--a); } p { margin: .4rem 0; } .mut { color: var(--mut); font-size: .9rem; }
+  code { font-size: .88em; }
   button, select, input, textarea { font: inherit; color: inherit; background: var(--box); border: 1px solid var(--line); border-radius: 8px; padding: .5rem .7rem; }
-  button { cursor: pointer; } button.main { background: var(--g); border-color: var(--g); color: #fff; font-weight: 600; }
-  .gh { display: inline-flex; align-items: center; gap: .6rem; background: #24292f; border-color: #6e7781; color: #fff; font-weight: 600; border-radius: 6px; padding: .6rem 1rem; }
-  .gh:hover { background: #32383f; } .gh:disabled { opacity: .5; cursor: not-allowed; } .gh svg { fill: currentColor; flex: none; }
-  .note { border-left: 3px solid var(--line); padding: .1rem 0 .1rem .8rem; margin: .8rem 0; font-size: .9rem; color: var(--mut); }
-  .note.warn { border-color: var(--r); }
+  button { cursor: pointer; } button:disabled { opacity: .5; cursor: not-allowed; }
+  button.main { background: var(--g); border-color: var(--g); color: #fff; font-weight: 600; }
   button.link { background: none; border: 0; padding: 0; color: var(--a); text-decoration: underline; }
-  button.del { color: var(--r); }
-  textarea { width: 100%; min-height: 9rem; resize: vertical; font-family: ui-monospace, monospace; font-size: .9rem; }
-  .row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: .5rem 0; } .row > .grow { flex: 1; min-width: 8rem; } .row > span.grow { min-width: 0; }
-  ul { list-style: none; margin: .5rem 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-  li { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem .8rem; border-top: 1px solid var(--line); cursor: pointer; background: var(--box); }
-  li:first-child { border-top: 0; } li:hover { background: var(--bg); } li.on { outline: 2px solid var(--a); outline-offset: -2px; }
-  li span:last-child { color: var(--mut); font-size: .85rem; }
-  #msg { min-height: 1.5em; color: var(--mut); }
-  .card { border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin: 1rem 0; background: var(--box); }
+  button.gh { display: inline-flex; align-items: center; gap: .6rem; background: #24292f; border-color: #6e7781; color: #fff; font-weight: 600; border-radius: 6px; padding: .6rem 1rem; }
+  button.gh:hover:not(:disabled) { background: #32383f; } button.gh svg { fill: currentColor; flex: none; }
+  header { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  header .tabs { margin-left: auto; display: flex; gap: .3rem; }
+  .tab { border-radius: 999px; padding: .3rem .9rem; } .tab[aria-current="page"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .tagline { margin: .3rem 0 1rem; }
+  .row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: .5rem 0; } .row > .grow { flex: 1; min-width: 8rem; }
+  .status { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; padding: .5rem .8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--box); margin: .8rem 0; font-size: .92rem; }
+  .dot { width: .6rem; height: .6rem; border-radius: 50%; background: var(--mut); flex: none; }
+  .dot.ok { background: var(--g); } .dot.dirty { background: var(--o); } .dot.err { background: var(--r); }
+  ul.items { list-style: none; margin: .5rem 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  ul.items li { display: flex; align-items: center; gap: .6rem; padding: .45rem .8rem; border-top: 1px solid var(--line); background: var(--box); }
+  ul.items li:first-child { border-top: 0; }
+  ul.items li.done .t { text-decoration: line-through; color: var(--mut); }
+  ul.items .t { flex: 1; min-width: 0; overflow-wrap: anywhere; cursor: text; } ul.items input[type=text] { flex: 1; min-width: 0; padding: .25rem .5rem; }
+  ul.items input[type=checkbox] { width: 1.15rem; height: 1.15rem; accent-color: var(--g); }
+  ul.items button.ico { border: 0; background: none; padding: .3rem; color: var(--mut); line-height: 0; } ul.items button.ico:hover { color: var(--r); }
+  ul.files li { cursor: pointer; justify-content: space-between; } ul.files li:hover { background: var(--bg); }
+  .sec { border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin: 1rem 0; background: var(--box); }
+  .sec > h2 { display: flex; align-items: center; gap: .6rem; font-size: 1.02rem; margin: 0 0 .5rem; }
+  .num { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--fg); color: var(--bg); font-size: .8rem; flex: none; }
+  .q { margin-left: auto; border-radius: 50%; width: 1.6rem; height: 1.6rem; padding: 0; color: var(--mut); background: none; }
+  .hint { border-left: 3px solid var(--line); padding: .1rem 0 .1rem .8rem; margin: .5rem 0; font-size: .9rem; color: var(--mut); }
+  .note { border-left: 3px solid var(--line); padding: .1rem 0 .1rem .8rem; margin: .8rem 0; font-size: .9rem; color: var(--mut); } .note.warn { border-color: var(--r); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .5rem; margin: .5rem 0; } .grid button { display: flex; align-items: center; justify-content: center; gap: .5rem; }
+  .grid svg, .row svg { flex: none; }
+  details { margin: .6rem 0; } summary { cursor: pointer; color: var(--mut); }
+  pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .6rem; overflow: auto; max-height: 14rem; font-size: .8rem; margin: .5rem 0; }
+  #msg { min-height: 1.5em; color: var(--mut); font-size: .92rem; } #msg.err { color: var(--r); }
   [hidden] { display: none !important; }
-  .adv { margin-top: 16px; } .adv summary { cursor: pointer; color: var(--mut); }
 </style>
 </head>
 <body>
 <main>
-  <h1>pages-storage example</h1>
-  <p class="mut">A tiny app that keeps text files in a GitHub repo you own. Everything below runs in your browser. Source: <a href="https://github.com/barton-muller/pages-storage">pages-storage</a>.</p>
+  <header>
+    <h1>pages-storage demo</h1>
+    <nav class="tabs" aria-label="Pages">
+      <button class="tab" id="tab-list" type="button">List</button>
+      <button class="tab" id="tab-settings" type="button">Settings</button>
+    </nav>
+  </header>
+  <p class="tagline mut">A static page with no backend. The list below lives on this device and syncs to a git repo you own. Source: <a href="https://github.com/barton-muller/pages-storage">pages-storage</a>.</p>
   <p id="msg" role="status"></p>
 
-  <section id="out" class="card">
-    <div class="row">
-      <button id="signin" class="gh">
-        <svg width="20" height="20" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-        Sign in with GitHub
-      </button>
+  <section id="page-list">
+    <div id="status" class="status"><span id="dot" class="dot"></span><span id="status-text" class="grow"></span><button id="sync" type="button" hidden>Sync now</button></div>
+    <div id="app">
+      <form id="add" class="row">
+        <input id="newtext" class="grow" placeholder="Add an item" aria-label="New item" autocomplete="off" maxlength="200">
+        <button class="main" type="submit">Add</button>
+      </form>
+      <ul id="items" class="items"></ul>
+      <p id="empty" class="mut" hidden>Nothing here yet.</p>
     </div>
-    <p class="note warn"><b>This page can read and write the repos you choose.</b> Signing in installs a GitHub App on the repos you pick, and this page, or anyone who controls it, can then change any file in them. <b>Use a test repo, not one you care about.</b> After you sign in, one button creates a private one with a few sample files. You can remove the app from a repo at any time in your GitHub settings.</p>
-    <p class="mut" id="cfg-note" hidden>Real sign-in is off until you fill in <code>CONFIG</code> in this file.</p>
-    <hr style="border:0;border-top:1px solid var(--line);margin:1rem 0">
-    <div class="row"><button id="demo">Try the demo</button></div>
-    <details id="adv" class="adv">
-      <summary>Advanced: any git host with a token</summary>
-      <p class="mut">No sign-in and no relay. Paste the address of a repo on GitHub, GitLab, Codeberg or a Forgejo or Gitea server, as you would for <code>git clone</code>, and a token that can write to it. The branch is the repo's default one unless you name it. The token stays in this tab only (session storage) and is gone when you close it. The server must allow this page's origin (CORS): GitHub, GitLab and Codeberg do. This example is limited to those three by its Content Security Policy.</p>
-      <div class="row"><input id="g-url" class="grow" placeholder="https://codeberg.org/you/data.git" aria-label="Repo address" autocapitalize="off" autocomplete="off"></div>
-      <div class="row"><input id="g-branch" class="grow" placeholder="branch, empty for the default" aria-label="Branch" autocapitalize="off" autocomplete="off"></div>
-      <div class="row"><input id="g-token" type="password" class="grow" placeholder="access token" aria-label="Access token" autocomplete="off"><button id="g-connect">Connect</button></div>
-    </details>
-    <p class="note">The demo has a few made-up files that live only in this browser. <b>Nothing is stored remotely.</b> Clearing site data removes them.</p>
+    <div id="viewer" hidden>
+      <p class="mut">Read-only view of <b id="viewer-name"></b>. Nothing is written.</p>
+      <div id="viewer-list" hidden><p><b>list.json</b>, shown as a list:</p><ul id="viewer-items" class="items"></ul></div>
+      <p class="mut">Files in the repo (tap to read):</p>
+      <ul id="viewer-files" class="items files"></ul>
+      <pre id="viewer-text" hidden></pre>
+    </div>
+    <p id="local-note" class="note">Right now this list is stored in this browser only. Open <button class="link" data-go="settings" type="button">Settings</button> to sync it to a git repo, or try it without an account.</p>
   </section>
 
-  <section id="app" hidden>
-    <div class="row">
-      <span>Signed in as <b id="who"></b><span id="demo-tag" class="mut" hidden> (demo)</span></span>
-      <span class="grow"></span>
-      <button id="signout" class="link">Sign out</button>
-    </div>
-    <div class="row">
-      <select id="repo" class="grow" aria-label="Repo"></select>
-      <button id="mkrepo">Create a private test repo</button>
-    </div>
-    <p class="mut"><a id="install" href="#">Choose other repos</a> to let this page use repos you already have.</p>
-    <p id="crumbs"></p>
-    <ul id="files"></ul>
-    <div class="row">
-      <input id="newname" class="grow" placeholder="new-file.txt" aria-label="New file name" autocapitalize="off" autocomplete="off">
-      <button id="create">New file</button>
+  <section id="page-settings" hidden>
+    <div class="sec" id="sec-connect">
+      <h2><span class="num">1</span>Where the list is stored <button class="q" data-hint="hint-connect" type="button" aria-label="Help">?</button></h2>
+      <p class="hint" id="hint-connect" hidden>The list always works on this device first, even offline. Connecting adds a copy in a git repo that you own: private, with history, and readable by you, your other devices and an AI agent. The page merges the two sides per item, newest edit wins, so edits on two devices do not overwrite each other.</p>
+      <p id="conn-now"></p>
+
+      <div id="conn-choices">
+        <div class="grid">
+          <button id="signin" class="gh" type="button">
+            <svg width="20" height="20" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+            Sign in with GitHub
+          </button>
+          <button id="demo" type="button">Try it without an account</button>
+        </div>
+        <p class="note warn" id="warn"><b>Use a test repo.</b> After you sign in, this page can read and write the repos you pick, and so can anyone who controls this page. One button creates a private test repo. You can remove the app from a repo in your GitHub settings at any time.</p>
+        <p class="mut" id="cfg-note" hidden>GitHub sign-in is off until <code>CONFIG</code> in <code>app.js</code> is filled in.</p>
+
+        <details id="adv">
+          <summary>Advanced: any git host with a token</summary>
+          <p class="mut">No sign-in and no relay. Paste the address of a repo on GitHub, GitLab or Codeberg as you would for <code>git clone</code>, and a token that can write to it. The branch is the repo's default unless you name one. The token stays in this tab only and is gone when you close it.</p>
+          <div class="row"><input id="g-url" class="grow" placeholder="https://codeberg.org/you/data.git" aria-label="Repo address" autocapitalize="off" autocomplete="off"></div>
+          <div class="row"><input id="g-branch" class="grow" placeholder="branch, empty for the default" aria-label="Branch" autocapitalize="off" autocomplete="off"></div>
+          <div class="row"><input id="g-token" type="password" class="grow" placeholder="access token" aria-label="Access token" autocomplete="off"><button id="g-connect" type="button">Connect</button></div>
+        </details>
+
+        <details id="pub">
+          <summary>View a public repo (read-only)</summary>
+          <p class="mut">No token needed. Paste a public repo address to read its files, for example a shared plan. This page never writes in this mode.</p>
+          <div class="row"><input id="p-url" class="grow" placeholder="https://github.com/someone/their-data" aria-label="Public repo address" autocapitalize="off" autocomplete="off"><button id="p-open" type="button">Open</button></div>
+        </details>
+      </div>
+      <div class="row"><button id="disconnect" type="button" hidden>Disconnect and keep the list on this device</button></div>
     </div>
 
-    <div id="editor" class="card" hidden>
-      <p><b id="fname"></b> <span class="mut" id="fmeta"></span></p>
-      <textarea id="text" aria-label="File contents"></textarea>
-      <div class="row"><button id="save" class="main">Save</button><button id="reload">Reload</button><span class="grow"></span><button id="delete" class="del">Delete</button></div>
-      <p class="mut" id="histhead" hidden>History. Tap a version to load it, then Save to restore it.</p>
-      <ul id="history"></ul>
+    <div class="sec" id="sec-repo" hidden>
+      <h2><span class="num">2</span>Repo <button class="q" data-hint="hint-repo" type="button" aria-label="Help">?</button></h2>
+      <p class="hint" id="hint-repo" hidden>The list is saved as <code>pages-storage-demo/list.json</code> in the repo you pick, in one commit per sync. Other files in the repo are not touched. A GitHub App only sees the repos you install it on.</p>
+      <div class="row"><select id="repo" class="grow" aria-label="Repo"></select></div>
+      <div class="grid">
+        <button id="mkrepo" type="button">Create a private test repo</button>
+        <button id="install" type="button">Choose other repos</button>
+      </div>
     </div>
-    <p class="note" id="real-note">Each save is a commit in the repo. If the file changed elsewhere in the meantime, saving asks you to reload first. This page can edit any file in the repos you chose.</p>
-    <p class="note" id="demo-note" hidden>Demo: these files are kept only in this browser. Nothing is stored remotely. <button id="reset" class="link">Reset the demo files</button></p>
+
+    <div class="sec" id="sec-sync" hidden>
+      <h2><span class="num" id="sync-num">3</span>Sync <button class="q" data-hint="hint-sync" type="button" aria-label="Help">?</button></h2>
+      <p class="hint" id="hint-sync" hidden>Sync fetches the repo, merges it with this device item by item (the newest edit wins, deletes are kept as markers so they do not come back), and writes one commit if anything changed. Use <b>Edit from another device</b> in the offline demo to see a merge without a second device.</p>
+      <label class="row"><input id="auto" type="checkbox"> Sync automatically after each change</label>
+      <div class="grid">
+        <button id="sync2" class="main" type="button">Sync now</button>
+        <button id="other" type="button" hidden>Edit from another device</button>
+      </div>
+      <details id="raw"><summary>What is stored remotely</summary>
+        <div class="row"><button id="raw-load" type="button">Load <code>list.json</code> from the repo</button></div>
+        <pre id="raw-text" hidden></pre>
+      </details>
+    </div>
+
+    <div class="sec" id="sec-data">
+      <h2><span class="num" id="data-num">2</span>This device <button class="q" data-hint="hint-data" type="button" aria-label="Help">?</button></h2>
+      <p class="hint" id="hint-data" hidden>The list is kept in this browser's local storage. Clearing site data removes it, and some browsers do that for sites you have not used for a while. A connected repo is the backup.</p>
+      <div class="grid">
+        <button id="export" type="button">Download as file</button>
+        <button id="clear" type="button">Clear this device</button>
+      </div>
+      <p class="mut">Cleared items are only removed here. Anything already synced stays in the repo.</p>
+    </div>
+
+    <div class="sec">
+      <h2>About</h2>
+      <p class="mut">pages-storage lets a static site keep a person's data in their own git repo, on GitHub, GitLab, Codeberg or a Forgejo or Gitea server, without a backend of your own. This page is about 400 lines and uses <code>syncFiles()</code> from the library. Traffic goes over HTTPS only. The files in the repo are not encrypted, so keep the repo private. See the <a href="https://github.com/barton-muller/pages-storage#readme">README</a>.</p>
+    </div>
   </section>
 </main>
-
 <script type="module" src="./app.js"></script>
 </body>
 </html>
