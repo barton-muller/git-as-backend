@@ -96,7 +96,7 @@
 
     <div id="cloud-out">
       <div id="signin-host"></div>
-      <p class="note"><b>Your data stays in your own repo.</b> Not sure yet? Try a throwaway: one button makes a private test repo. On GitHub you choose which repos the app may touch and can remove it any time. GitLab and Codeberg cannot limit a sign-in to one repo, so for a tighter scope use an access token for a single repo.</p>
+      <p class="note"><b>Your data stays in your own repo.</b> Not sure yet? Try a throwaway: one button makes a private app-data repo. On GitHub you choose which repos the app may touch and can remove it any time. GitLab and Codeberg cannot limit a sign-in to one repo, so for a tighter scope use an access token for a single repo.</p>
       <p class="mut" id="cfg-note" hidden>GitHub sign-in is off until <code>CONFIG</code> in <code>app.js</code> is filled in.</p>
       <div class="row"><button id="demo" type="button">Try it with a pretend cloud</button><button id="pubtoggle" type="button">View a public repo</button></div>
       <div id="pubform" class="row" hidden><input id="p-url" class="grow" placeholder="https://github.com/someone/their-data" aria-label="Public repo address" autocapitalize="off" autocomplete="off"><button id="p-open" type="button">Open</button></div>
@@ -113,7 +113,7 @@
       </div>
       <div id="repo-row" hidden>
         <div class="row"><select id="repo" class="grow" aria-label="Repo"></select></div>
-        <div class="row"><button id="mkrepo" type="button">Create a private test repo</button><button id="install" type="button">Choose other repos</button></div>
+        <div class="row"><button id="mkrepo" type="button">Use a private app-data repo</button><button id="install" type="button">Choose other repos</button></div>
       </div>
       <div class="row"><button id="other" type="button" hidden>Edit from another device</button></div>
     </div>

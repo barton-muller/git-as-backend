@@ -312,10 +312,11 @@ $('choose').onclick = async () => {
   if (choosing && !repoList.length) { try { await fillRepos(); } catch (e) { fail(e); } }
 };
 $('mkrepo').onclick = async () => {
-  $('mkrepo').disabled = true; say('Creating a private repo…');
+  $('mkrepo').disabled = true; say('Setting up your app-data repo…');
   try {
-    const made = await auth.createRepo('git-as-backend-demo', { description: 'Throwaway repo for the git-as-backend demo' });
-    const repos = await fillRepos();
+    const had = (await fillRepos()).find((r) => r.full.split('/').pop() === 'app-data');
+    const made = had ?? await auth.createRepo('app-data', { description: 'Data for apps built on git-as-backend' });
+    const repos = had ? repoList : await fillRepos();
     const want = repos.find((r) => r.id === made.id);
     if (!want) return say(`Created ${made.full}, but the app cannot see it yet. ${provider === 'github' ? 'Use "Choose other repos" and add it.' : 'Reload the list in a moment.'}`);
     $('repo').value = want.id; await $('repo').onchange(); say(`Created ${made.full}.`);
@@ -350,5 +351,5 @@ await connect();
 if (mode === 'account') loginName = (await auth.login().catch(() => '')) || '';
 render();
 if (mode === 'public' && remote) showPublic();
-else if (mode === 'account' && !remote) say(publicError || 'Signed in. Create a private test repo, or pick one you have.', !!publicError);
+else if (mode === 'account' && !remote) say(publicError || 'Signed in. Set up a private app-data repo, or pick one you have.', !!publicError);
 else if (writable() && (dirty || !base)) sync();
