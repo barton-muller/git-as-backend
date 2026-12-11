@@ -3,11 +3,14 @@ export type ProviderId = 'github' | 'gitlab' | 'codeberg';
 export interface AuthRepo { id: string; full: string; branch: string }
 export interface AuthOptions {
   name?: string;
-  github?: { clientId: string; relay: string; appSlug: string };
+  github?: { clientId: string; relay: string; appSlug: string; storage?: { get(): unknown; set(v: unknown): unknown; del(): unknown }; cleanUrl?: () => string };
   gitlab?: { clientId: string; scope?: string };
   codeberg?: { clientId: string; scope?: string };
   /** For GitLab and Codeberg: where the host sends the person back. */
   redirectUri?: string;
+  /** Where GitLab and Codeberg sign-ins are kept (default localStorage). */
+  storage?: { get(): unknown; set(v: unknown): unknown; del(): unknown };
+  cleanUrl?: () => string;
   fetchImpl?: typeof fetch;
   [io: string]: unknown;
 }
