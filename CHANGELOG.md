@@ -3,6 +3,11 @@
 Versions follow [semver](https://semver.org/). `package.json` holds the version, and the Worker reports it at `GET /`.
 While the version is 0.x, a minor bump may change the client API. Pin a tag or commit in your app.
 
+## 0.4.0
+
+- **`git-as-backend/oauth`:** `createOAuth({ host, clientId, redirectUri })` signs a person in to GitLab, Codeberg or a Forgejo or Gitea server from a static page, with authorization code and PKCE and no relay. `signIn`, `handleReturn`, `token` (refreshes before expiry), `signOut`, `repos`, `createRepo`. Pass `token: () => auth.token()` to `storeFromUrl`.
+- **Demo:** sign-in buttons for GitLab and Codeberg when a client ID is set in `docs/app.js`.
+
 ## Rename
 
 The project was called pages-storage. It is now **git-as-backend**: the package name, the repo and the demo address changed. GitHub redirects the old repo address. Import paths change from `pages-storage/...` to `git-as-backend/...`. The relay, its GitHub App and the Worker name are unchanged.

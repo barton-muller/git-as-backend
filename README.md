@@ -76,6 +76,23 @@ Only needed for "Sign in with GitHub". For tokens, skip to [Any host, with a tok
    ```
    Or copy [`client/ghstore.js`](client/ghstore.js), which has no dependencies. To build without GitHub at all, use `createDemoClient()` from `git-as-backend/client/demo`: same calls, files kept in the browser.
 
+## Sign in with GitLab or Codeberg, no relay
+
+GitLab's and Codeberg's token endpoints allow web pages, so a static page can do the whole sign-in itself: authorization code with PKCE as a public client, no secret, nothing to deploy.
+
+```js
+import { createOAuth } from 'git-as-backend/oauth';
+import { storeFromUrl } from 'git-as-backend/store';
+
+const auth = createOAuth({ host: 'gitlab', clientId, redirectUri });   // or host: 'codeberg'
+await auth.handleReturn();                                            // on every page load
+if (!(await auth.signedIn())) auth.signIn();
+const [repo] = await auth.repos();                                    // [{ full, branch, url }] the person can write to
+const store = await storeFromUrl(repo.url, { token: () => auth.token() });   // refreshed for you
+```
+
+Register the app on the host as **not confidential**, with your redirect address. On GitLab tick the `api` scope. Several sites can share one registration if `redirectUri` is a page of one site that forwards the query on, as [`examples/pages-home`](examples/pages-home) does. `auth.createRepo(name)` makes a private repo with a first commit. GitLab cannot limit a token to chosen repos, so the person is trusting your site with every repo they can write to. Say so in your UI. A self-hosted server needs its own registration: `host: { kind: 'forgejo', origin: 'https://git.example.org' }`.
+
 ## Any host, with a token
 
 ```

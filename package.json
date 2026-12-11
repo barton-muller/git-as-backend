@@ -1,11 +1,11 @@
 {
   "name": "git-as-backend",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "description": "Let a static site store its data in the visitor's own git repo: GitHub, GitLab, Codeberg, Forgejo, Gitea. No backend of your own.",
   "scripts": {
-    "test": "node test.mjs && node client/test.mjs && node client/demo.test.mjs && node client/merge.test.mjs && node client/hosts.test.mjs",
-    "sync-docs": "cp client/ghstore.js client/conflict.js client/merge.js client/store.js client/demo.js docs/ && mkdir -p docs/hosts && cp client/hosts/*.js docs/hosts/",
+    "test": "node test.mjs && node client/test.mjs && node client/demo.test.mjs && node client/merge.test.mjs && node client/hosts.test.mjs && node client/oauth.test.mjs",
+    "sync-docs": "cp client/ghstore.js client/conflict.js client/merge.js client/store.js client/demo.js client/oauth.js docs/ && mkdir -p docs/hosts && cp client/hosts/*.js docs/hosts/",
     "deploy": "wrangler deploy",
     "live-check": "node scripts/live-check.mjs"
   },
@@ -45,6 +45,10 @@
     },
     "./testing": {
       "default": "./client/testing/index.js"
+    },
+    "./oauth": {
+      "types": "./client/oauth.d.ts",
+      "default": "./client/oauth.js"
     }
   },
   "files": [
@@ -67,7 +71,9 @@
     "README.md",
     "LICENSE",
     "docs/GUIDE.md",
-    "docs/HOSTS.md"
+    "docs/HOSTS.md",
+    "client/oauth.js",
+    "client/oauth.d.ts"
   ],
   "keywords": [
     "local-first",
