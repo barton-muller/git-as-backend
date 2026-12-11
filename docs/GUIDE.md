@@ -183,6 +183,44 @@ Options of `createClient`:
 
 **Merging is your job.** The storage layer tells you the file changed. When two devices edit one file, read again, merge your changes into the new version, and write again. Keeping each record separate, with an `updatedAt`, and taking the newest per record works well. Go Find Yourself does this.
 
+## One sign-in for GitHub, GitLab and Codeberg
+
+`createAuth()` (`git-as-backend/auth`) puts the three hosts behind one set of calls, and `createSignIn()` (`git-as-backend/signin-ui`) draws the buttons and the collapsed token form. Both are framework-free. In React, mount the element from an effect.
+
+```js
+import { createAuth } from 'git-as-backend/auth';
+import { createSignIn } from 'git-as-backend/signin-ui';
+
+const auth = createAuth({ name: 'my-app', github: { clientId, relay, appSlug }, gitlab: { clientId: '…' }, codeberg: { clientId: '…' }, redirectUri: 'https://you.github.io/' });
+await auth.handleReturn();                                  // every page load
+const ui = createSignIn({ providers: auth.providers, onProvider: (id) => auth.signIn(id), onToken: ({ url, token, branch }) => useToken(url, token, branch) });
+container.append(ui.el);                                    // buttons for the hosts you configured, plus "Advanced: connect with a token"
+
+const repos = await auth.repos();                           // [{ id, full, branch }]
+const store = await auth.store(repos[0].id, { folder: 'my-app' });   // then syncFiles(store, ...) as usual
+```
+
+A host with no client ID gets no button. The block takes its colours from `--gab-*` CSS variables (`--gab-btn-bg`, `--gab-btn-ink`, `--gab-line`, `--gab-ink`, `--gab-mute`, `--gab-field`, `--gab-accent`, `--gab-error`, `--gab-radius`), so it can match your app.
+
+### Registering GitLab and Codeberg
+
+You register once per host, and the same registration can serve all your sites if you list one redirect address that forwards on (see `examples/pages-home`).
+
+- **GitLab:** Edit profile, **Applications** (`https://gitlab.com/-/user_settings/applications`), **Add new application**. Redirect URI: your home page, plus `http://127.0.0.1:<port>/` for local tests. **Untick Confidential.** Tick the `api` scope: the commit API needs it. Copy the *Application ID*. GitLab has no per-repo scope, so a signed-in site can reach every repo the person can write to. Say so in your UI.
+- **Codeberg:** Settings, **Applications** (`https://codeberg.org/user/settings/applications`), *Manage OAuth2 applications*. Same redirect addresses. **Untick Confidential client.** Copy the *Client ID*.
+
+Neither needs a secret. If a secret is shown, you did not untick Confidential. Delete it and fix the setting, because a public page must never hold one. Another Forgejo or GitLab server needs its own registration: `createOAuth({ host: { kind: 'forgejo', origin: 'https://git.example.org' }, … })` (see `oauth.js`).
+
+### Creating a token
+
+For the token form, one repo and one token with write access is enough:
+
+- **GitHub:** Settings, Developer settings, *Fine-grained tokens*. Pick the one repo, permission *Contents: Read and write*.
+- **GitLab:** the project's Settings, *Access tokens*. Role Developer, scope `api`. A personal access token with `api` also works.
+- **Codeberg, Forgejo, Gitea:** Settings, Applications, *Generate new token*, with read and write access to repositories.
+
+Keep the repo private: the files in it are not encrypted.
+
 ## Several sites and domains
 
 - **Same GitHub Pages account.** One origin, `https://<you>.github.io`, covers every project page. The browser shares storage between them, so with the same `name` and `storage` a person signs in once for all.

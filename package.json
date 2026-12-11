@@ -4,8 +4,8 @@
   "type": "module",
   "description": "Let a static site store its data in the visitor's own git repo: GitHub, GitLab, Codeberg, Forgejo, Gitea. No backend of your own.",
   "scripts": {
-    "test": "node test.mjs && node client/test.mjs && node client/demo.test.mjs && node client/merge.test.mjs && node client/hosts.test.mjs && node client/oauth.test.mjs",
-    "sync-docs": "cp client/ghstore.js client/conflict.js client/merge.js client/store.js client/demo.js client/oauth.js docs/ && mkdir -p docs/hosts && cp client/hosts/*.js docs/hosts/",
+    "test": "node test.mjs && node client/test.mjs && node client/demo.test.mjs && node client/merge.test.mjs && node client/hosts.test.mjs && node client/oauth.test.mjs && node client/auth.test.mjs",
+    "sync-docs": "cp client/ghstore.js client/conflict.js client/merge.js client/store.js client/demo.js client/oauth.js client/auth.js client/signin-ui.js docs/ && mkdir -p docs/hosts && cp client/hosts/*.js docs/hosts/",
     "deploy": "wrangler deploy",
     "live-check": "node scripts/live-check.mjs"
   },
@@ -49,6 +49,14 @@
     "./oauth": {
       "types": "./client/oauth.d.ts",
       "default": "./client/oauth.js"
+    },
+    "./auth": {
+      "types": "./client/auth.d.ts",
+      "default": "./client/auth.js"
+    },
+    "./signin-ui": {
+      "types": "./client/signin-ui.d.ts",
+      "default": "./client/signin-ui.js"
     }
   },
   "files": [
@@ -73,7 +81,11 @@
     "docs/GUIDE.md",
     "docs/HOSTS.md",
     "client/oauth.js",
-    "client/oauth.d.ts"
+    "client/oauth.d.ts",
+    "client/auth.js",
+    "client/auth.d.ts",
+    "client/signin-ui.js",
+    "client/signin-ui.d.ts"
   ],
   "keywords": [
     "local-first",

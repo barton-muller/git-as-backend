@@ -76,6 +76,17 @@ Only needed for "Sign in with GitHub". For tokens, skip to [Any host, with a tok
    ```
    Or copy [`client/ghstore.js`](client/ghstore.js), which has no dependencies. To build without GitHub at all, use `createDemoClient()` from `git-as-backend/client/demo`: same calls, files kept in the browser.
 
+## One sign-in block for every app
+
+`createAuth()` and `createSignIn()` give every host the same calls and the same UI: a button each for GitHub, GitLab and Codeberg, and a collapsed "Advanced: connect with a token" form. It is plain DOM, so it also works inside React. Details, colours and how to register the GitLab and Codeberg apps are in the [guide](docs/GUIDE.md#one-sign-in-for-github-gitlab-and-codeberg).
+
+```js
+const auth = createAuth({ name: 'my-app', github: { clientId, relay, appSlug }, gitlab: { clientId }, codeberg: { clientId }, redirectUri });
+await auth.handleReturn();
+container.append(createSignIn({ providers: auth.providers, onProvider: (id) => auth.signIn(id), onToken }).el);
+const store = await auth.store((await auth.repos())[0].id, { folder: 'my-app' });
+```
+
 ## Sign in with GitLab or Codeberg, no relay
 
 GitLab's and Codeberg's token endpoints allow web pages, so a static page can do the whole sign-in itself: authorization code with PKCE as a public client, no secret, nothing to deploy.
