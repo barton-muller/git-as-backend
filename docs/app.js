@@ -227,7 +227,7 @@ function render() {
   // what is stored
   const pre = $('raw-text');
   const real = mode === 'public' ? shown?.text : remoteText;
-  $('json-name').textContent = mode === 'public' ? shown?.path ?? 'a file in the repo' : FILE;
+  $('json-name').textContent = mode === 'public' ? shown?.path ?? 'a file in the repo' : `${FOLDER}/${FILE}`;
   $('json-sub').textContent = mode === 'public' ? '' : connected ? `in ${label()}` : 'not stored yet, this is what would be';
   pre.textContent = real ?? (mode === 'public' ? 'Pick a file above.' : connected ? '(the file is not in the repo yet)' : serialise(items));
   pre.classList.toggle('dim', real == null && mode !== 'public');

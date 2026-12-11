@@ -76,8 +76,8 @@ export function createAuth({ name = 'gh-store', github, gitlab, codeberg, redire
       return { id: id === 'github' ? r.full : r.url, full: r.full, branch: r.branch };
     },
 
-    // The store (see store.js) for a repo `id` from repos(). The token is renewed behind it.
-    async store(repoId, { folder = '', branch } = {}) {
+    // The store (see store.js) for a repo `id` from repos(). Files go in <repo>/<folder>/, the app `name` unless you pass `folder`. The token is renewed behind it.
+    async store(repoId, { folder = name, branch } = {}) {
       const id = await api.active();
       if (!id) throw new Unsupported('Not signed in.');
       if (id === 'github') return githubStore(clients.github, repoId, { folder, branch, ...(io.fetchImpl ? { fetch: io.fetchImpl } : {}) });

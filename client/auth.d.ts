@@ -21,7 +21,7 @@ export interface Auth {
   login(): Promise<string | null>;
   repos(): Promise<AuthRepo[]>;
   createRepo(name: string, options?: { description?: string }): Promise<AuthRepo>;
-  store(repoId: string, options?: { folder?: string; branch?: string }): Promise<Store>;
+  store(repoId: string, options?: { /** Default: the app name. Files live at <repo>/<folder>/. */ folder?: string; branch?: string }): Promise<Store>;
   installUrl(): string | null;
 }
 export const ORDER: ProviderId[];

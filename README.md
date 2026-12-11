@@ -6,7 +6,7 @@ It follows the [unhosted](https://unhosted.org/) idea: the app is static and the
 
 **Who it is for.** Developers, who get storage without running a backend. The people using their apps need no technical skill: an account on GitHub (or another git host), one button, and a choice of repo. They never see a token.
 
-**Cross-app and AI.** The data is plain files in a repo the person owns. Several apps can use the same repo, each in its own folder, and an AI agent with access to the repo can read and edit the same data. [Go Find Yourself](https://barton-muller.github.io/find-your-self/) and [PlanHD](https://barton-muller.github.io/planhd/) both work this way. Say "move the figures task to Friday" to an agent and it edits the file.
+**Cross-app and AI.** The data is plain files in a repo the person owns. Several apps can use the same repo, each in its own folder (`<repo>/<app name>/` by default), and an AI agent with access to the repo can read and edit the same data. [Go Find Yourself](https://barton-muller.github.io/find-your-self/) and [PlanHD](https://barton-muller.github.io/planhd/) both work this way. Say "move the figures task to Friday" to an agent and it edits the file.
 
 **Read-only sharing.** A public repo can be opened with no sign-in (`storeFromUrl(url, { anonymous: true })`), so an app can show someone else's data, such as a shared trip plan, from a link.
 
