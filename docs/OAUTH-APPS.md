@@ -4,7 +4,7 @@ Each git host needs the app to be registered once before people can sign in to i
 
 | Host | What you register | Needs a relay | Secret | Per-repo access |
 |---|---|---|---|---|
-| GitHub | A **GitHub App** | Yes, one Cloudflare Worker | Yes, held by the relay | Yes, the person picks repos |
+| GitHub | A **GitHub App** | Yes, one tiny serverless function ([where to run it](RELAY.md)) | Yes, held by the relay | Yes, the person picks repos |
 | GitLab (gitlab.com) | An **OAuth application**, not confidential | No | None | No, every repo the person can write to |
 | Codeberg | An **OAuth2 application**, not confidential | No | None | No, an all-access API token |
 | Another Forgejo, Gitea or GitLab server | The same as above, on that server | No | None | As the server allows |

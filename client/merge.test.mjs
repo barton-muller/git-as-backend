@@ -99,4 +99,50 @@ await test('storeClient: the GitHub client calls over any store', async () => {
   assert.equal(await c.remove('me/data', 'a.txt', sha), false);
 });
 
+// How many requests a sync makes. Each call to the store is one request to a host.
+const counted = (store) => {
+  const calls = [];
+  const wrap = (name) => { const f = store[name].bind(store); store[name] = async (...a) => { calls.push(name); return f(...a); }; };
+  ['fetch', 'head', 'read', 'commit'].forEach(wrap);
+  return { calls, reset: () => calls.splice(0) };
+};
+
+await test('syncFiles: an unchanged repo costs one request, a local edit one head check and one commit', async () => {
+  const store = memoryStore();
+  const c = counted(store);
+  let files = { 'app/list.json': '{"a":1}' };
+  let r = await syncFiles(store, { files, base: null });
+  assert.deepEqual(c.calls, ['fetch', 'commit'], 'first sync');
+  c.reset();
+  r = await syncFiles(store, { files: r.files, base: r.base });
+  assert.deepEqual(c.calls, ['head'], 'nothing changed');
+  c.reset();
+  r = await syncFiles(store, { files: { 'app/list.json': '{"a":2}' }, base: r.base });
+  assert.deepEqual(c.calls, ['head', 'commit'], 'one edit: no listing, no read');
+  assert.equal(store.files['app/list.json'], '{"a":2}');
+  c.reset();
+  r = await syncFiles(store, { files: r.files, base: r.base });
+  assert.deepEqual(c.calls, ['head'], 'and the written file needs no read afterwards');
+});
+
+await test('syncFiles: a change somewhere else is found by the head check and merged', async () => {
+  const store = memoryStore();
+  let r = await syncFiles(store, { files: { 'a.json': '{"a":1}' }, base: null });
+  await store.commitElsewhere({ 'a.json': '{"a":1,"b":2}' });
+  const c = counted(store);
+  const merge = (p, b, l, rt) => JSON.stringify(merge3Keys(b && JSON.parse(b), l && JSON.parse(l), rt && JSON.parse(rt)));
+  r = await syncFiles(store, { files: { 'a.json': '{"a":1,"c":3}' }, base: r.base, merge });
+  assert.deepEqual(JSON.parse(store.files['a.json']), { a: 1, b: 2, c: 3 });
+  assert.deepEqual(c.calls.slice(0, 2), ['head', 'fetch']);
+});
+
+await test('syncFiles: a stale fast path falls back to a full sync when the commit conflicts', async () => {
+  const store = memoryStore();
+  let r = await syncFiles(store, { files: { 'a.txt': 'one' }, base: null });
+  store.beforeCommit = () => store.commitElsewhere({ 'a.txt': 'one', 'b.txt': 'new' });
+  r = await syncFiles(store, { files: { 'a.txt': 'two' }, base: r.base });
+  assert.equal(store.files['a.txt'], 'two');
+  assert.equal(store.files['b.txt'], 'new');
+});
+
 console.log(`${n} checks passed`);

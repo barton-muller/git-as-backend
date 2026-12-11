@@ -3,6 +3,13 @@
 Versions follow [semver](https://semver.org/). `package.json` holds the version, and the Worker reports it at `GET /`.
 While the version is 0.x, a minor bump may change the client API. Pin a tag or commit in your app.
 
+## Unreleased
+
+- **Faster sync:** a sync on an unchanged repo is one request; an edit is 4 on GitHub, 3 on GitLab, 2 on Forgejo (was 9-10). Git blob ids are computed locally, GitHub lists files in one call, the commit precheck is skipped when the head was just read.
+- **Relay on any host:** `docs/RELAY.md`, with Node and AWS Lambda adapters in `examples/relay/`.
+- **Sign-in UI:** the access-token form opens inside its own button.
+- **Demo:** Local and Git cloud boxes, JSON shown inside the cloud box, always-on sync, connected panel with Sync now, Copy for AI, Choose another repo and Sign out; fewer requests on load.
+
 ## 0.4.0
 
 - **`git-as-backend/oauth`:** `createOAuth({ host, clientId, redirectUri })` signs a person in to GitLab, Codeberg or a Forgejo or Gitea server from a static page, with authorization code and PKCE and no relay. `signIn`, `handleReturn`, `token` (refreshes before expiry), `signOut`, `repos`, `createRepo`. Pass `token: () => auth.token()` to `storeFromUrl`.

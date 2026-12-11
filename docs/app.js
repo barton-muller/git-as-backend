@@ -24,7 +24,7 @@ const $ = (id) => document.getElementById(id);
 const store = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* storage blocked */ } };
 const load = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const json = (k, d) => { try { return JSON.parse(load(k)) ?? d; } catch { return d; } };
-const K = { list: `${NAME}:list`, base: `${NAME}:base`, mode: `${NAME}:mode`, repo: `${NAME}:repo`, auto: `${NAME}:auto`, fake: `${NAME}:fake`, pub: `${NAME}:public` };
+const K = { list: `${NAME}:list`, base: `${NAME}:base`, mode: `${NAME}:mode`, repo: `${NAME}:repo`, repoInfo: `${NAME}:repo-info`, fake: `${NAME}:fake`, pub: `${NAME}:public` };
 const TOKEN = `${NAME}:git`;
 
 // ---------- the list: records { id, text, done, updatedAt, deleted? }, deletes are tombstones ----------
@@ -77,8 +77,10 @@ async function connect() {
     else if (mode === 'account') {
       provider = await auth.active();
       if (!provider) { mode = 'local'; store(K.mode, null); return; }
-      await fillRepos();
-      if ($('repo').value) remote = await auth.store($('repo').value, { folder: FOLDER });
+      const saved = json(K.repoInfo, null);
+      if (saved && saved.id === load(K.repo)) repoInfo = saved;
+      else { const repos = await fillRepos(); repoInfo = repos.find((r) => r.id === $('repo').value) ?? null; saveRepo(); }
+      if (repoInfo) remote = await auth.store(repoInfo.id, { folder: FOLDER, branch: repoInfo.branch });
     } else if (mode === 'token') {
       const c = JSON.parse(sessionStorage.getItem(TOKEN) || 'null');
       if (!c) { mode = 'local'; store(K.mode, null); return; }
@@ -94,23 +96,26 @@ async function connect() {
   }
 }
 
+let repoInfo = null;                          // { id, full, branch } of the chosen repo, kept so a reload needs no listing
+let repoList = [];
+const saveRepo = () => { store(K.repo, repoInfo?.id ?? null); store(K.repoInfo, repoInfo ? JSON.stringify(repoInfo) : null); };
 async function fillRepos() {
-  const repos = await auth.repos();
-  $('repo').replaceChildren(...repos.map((r) => new Option(r.full, r.id)));
-  const want = load(K.repo);
-  if (want && repos.some((r) => r.id === want)) $('repo').value = want;
-  return repos;
+  repoList = await auth.repos();
+  $('repo').replaceChildren(...repoList.map((r) => new Option(r.full, r.id)));
+  const want = repoInfo?.id ?? load(K.repo);
+  if (want && repoList.some((r) => r.id === want)) $('repo').value = want;
+  return repoList;
 }
 
 const writable = () => remote && mode !== 'public';
 const tail = (u) => (u || '').replace(/^https?:\/\/|\.git$/g, '');
-const label = () => ({ demo: 'the pretend cloud', account: $('repo').selectedOptions[0]?.textContent, token: (() => { try { return tail(JSON.parse(sessionStorage.getItem(TOKEN)).url); } catch { return 'your repo'; } })(), public: tail(load(K.pub)) })[mode];
+const label = () => ({ demo: 'the pretend cloud', account: repoInfo?.full, token: (() => { try { return tail(JSON.parse(sessionStorage.getItem(TOKEN)).url); } catch { return 'your repo'; } })(), public: tail(load(K.pub)) })[mode];
 
 // ---------- sync ----------
 let syncing = false, timer = 0, lastSync = load(`${NAME}:last`) ? Number(load(`${NAME}:last`)) : 0, syncError = '';
 function schedule() {
   clearTimeout(timer);
-  if (writable() && load(K.auto) === '1') timer = setTimeout(sync, 1500);
+  if (writable()) timer = setTimeout(sync, 700);
 }
 async function sync() {
   if (!writable() || syncing) return;
@@ -176,6 +181,7 @@ function renderItems(target, list, readOnly) {
   return live.length;
 }
 
+let choosing = false;
 let shown = null; // the file chosen in the public viewer: { path, text }
 
 function render() {
@@ -185,13 +191,15 @@ function render() {
   // status line in the local box
   const dot = $('dot'), text = $('status-text');
   dot.className = 'dot';
-  $('sync').hidden = !writable(); $('sync').disabled = syncing;
-  const ago = lastSync ? new Date(lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null;
+  $('sync').disabled = syncing; $('sync').classList.toggle('spin', syncing);
+  const ago = lastSync ? new Date(lastSync).toLocaleTimeString() : null;
   if (!writable()) text.textContent = 'Stored on this device only.';
-  else if (syncing) text.textContent = `Syncing with ${label()}…`;
+  else if (syncing) text.textContent = 'Syncing…';
   else if (syncError) { dot.classList.add('err'); text.textContent = `Not synced: ${syncError}`; }
-  else if (dirty) { dot.classList.add('dirty'); text.textContent = `Changes not yet saved to ${label()}.`; }
-  else { dot.classList.add('ok'); text.textContent = `In sync with ${label()}${ago ? ` at ${ago}` : ''}.`; }
+  else if (dirty) { dot.classList.add('dirty'); text.textContent = 'Saving…'; }
+  else { dot.classList.add('ok'); text.textContent = 'Saved to the cloud.'; }
+  $('conn-time').textContent = syncError ? syncError : syncing ? 'Syncing…' : ago ? `Synced ${ago}` : 'Not synced yet';
+  $('conn-check').hidden = !!syncError || syncing || !ago;
 
   // sign-in pages and relay, lit when this connection uses them
   const gh = mode === 'account' && provider === 'github';
@@ -207,18 +215,20 @@ function render() {
   $('cloud-in').hidden = !connected;
   $('viewer').hidden = mode !== 'public';
   $('cloud-sub').textContent = connected ? label() || '' : mode === 'public' ? `${label()} (read-only)` : 'not connected';
-  $('conn-now').textContent = { demo: 'A pretend cloud kept in this browser, so you can try syncing without an account.', account: `${NAMES[provider] ?? 'Account'}, signed in as ${loginName}.`, token: `Connected with a token to ${label()}.` }[mode] ?? '';
-  $('repo-row').hidden = mode !== 'account';
+  $('conn-repo').textContent = label() || 'no repo yet';
+  $('conn-who').textContent = { demo: 'Kept in this browser, no account needed', account: loginName ? `Signed in as ${loginName}` : `Signed in with ${NAMES[provider] ?? 'your account'}`, token: 'Connected with an access token' }[mode] ?? '';
+  $('sync').hidden = !writable(); $('copyai').hidden = !writable() || !remote;
+  $('choose').hidden = mode !== 'account';
+  $('repo-row').hidden = mode !== 'account' || !(choosing || !repoInfo);
   $('install').hidden = provider !== 'github';
   $('other').hidden = mode !== 'demo';
-  $('auto').checked = load(K.auto) === '1';
+  $('disconnect').lastElementChild.textContent = mode === 'account' ? 'Sign out' : 'Disconnect';
 
   // what is stored
   const pre = $('raw-text');
   const real = mode === 'public' ? shown?.text : remoteText;
   $('json-name').textContent = mode === 'public' ? shown?.path ?? 'a file in the repo' : FILE;
   $('json-sub').textContent = mode === 'public' ? '' : connected ? `in ${label()}` : 'not stored yet, this is what would be';
-  $('raw-load').hidden = !connected;
   pre.textContent = real ?? (mode === 'public' ? 'Pick a file above.' : connected ? '(the file is not in the repo yet)' : serialise(items));
   pre.classList.toggle('dim', real == null && mode !== 'public');
 }
@@ -253,7 +263,6 @@ $('add').onsubmit = (e) => {
   touch();
 };
 $('sync').onclick = sync;
-$('auto').onchange = () => { store(K.auto, $('auto').checked ? '1' : '0'); schedule(); };
 
 const setMode = (m) => { base = null; store(K.base, null); lastSync = 0; store(`${NAME}:last`, null); syncError = ''; shown = null; mode = m; store(K.mode, m === 'local' ? null : m); };
 const signin = createSignIn({
@@ -289,10 +298,19 @@ $('p-open').onclick = async () => {
 const leave = async () => {
   if (mode === 'account') await auth.signOut();
   sessionStorage.removeItem(TOKEN);
-  remote = null; remoteText = null; provider = null; setMode('local'); dirty = Object.keys(items).length > 0; persist(); say('Disconnected. The list stays on this device.'); render();
+  remote = null; remoteText = null; provider = null; repoInfo = null; choosing = false; saveRepo(); setMode('local'); dirty = Object.keys(items).length > 0; persist(); say('Disconnected. The list stays on this device.'); render();
 };
 $('disconnect').onclick = leave; $('viewer-close').onclick = leave;
-$('repo').onchange = async () => { store(K.repo, $('repo').value); base = null; store(K.base, null); remoteText = null; try { remote = await auth.store($('repo').value, { folder: FOLDER }); } catch (e) { return fail(e); } render(); sync(); };
+$('repo').onchange = async () => {
+  repoInfo = repoList.find((r) => r.id === $('repo').value) ?? null; saveRepo(); choosing = false;
+  base = null; store(K.base, null); remoteText = null; lastSync = 0;
+  try { remote = repoInfo ? await auth.store(repoInfo.id, { folder: FOLDER, branch: repoInfo.branch }) : null; } catch (e) { return fail(e); }
+  render(); sync();
+};
+$('choose').onclick = async () => {
+  choosing = !choosing; render();
+  if (choosing && !repoList.length) { try { await fillRepos(); } catch (e) { fail(e); } }
+};
 $('mkrepo').onclick = async () => {
   $('mkrepo').disabled = true; say('Creating a private repo…');
   try {
@@ -316,10 +334,12 @@ $('other').onclick = async () => {
     await refreshJson();
   } catch (e) { fail(e); }
 };
-$('raw-load').onclick = refreshJson;
-$('export').onclick = () => {
-  const a = el('a', { href: URL.createObjectURL(new Blob([serialise(items)], { type: 'application/json' })), download: 'list.json' });
-  a.click(); URL.revokeObjectURL(a.href);
+$('copyai').onclick = async () => {
+  const brief = `This list is stored as JSON in the git repo ${label()}${repoInfo?.branch ? `, branch ${repoInfo.branch}` : ''}, file ${FOLDER}/${FILE}.
+Format: {"v":1,"items":{"<id>":{"id":"<id>","text":"...","done":false,"updatedAt":"<ISO time>"}}}
+Rules: pull before editing; set updatedAt to the current time on every record you change (the newest wins when devices merge); delete by setting "deleted": true, never remove a record; keep other records untouched; commit to the same branch.
+Use your own git access to the repo. Do not paste access tokens into this brief.`;
+  try { await navigator.clipboard.writeText(brief); say('Copied. Paste it into your AI agent.'); } catch { say('Could not copy. Select the text yourself.', true); }
 };
 $('clear').onclick = () => { if (!confirm('Remove the list from this device?')) return; items = {}; base = null; store(K.base, null); dirty = false; persist(); render(); say('Cleared on this device.'); };
 

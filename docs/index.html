@@ -25,7 +25,7 @@
 
   /* the three tiers mirror docs/how-it-works.svg: local is blue, the relay orange, the repo green */
   .tier { border: 1.8px solid var(--c); border-radius: 14px; padding: 12px 14px; background: color-mix(in srgb, var(--c) 9%, var(--bg)); }
-  .local { --c: var(--a); } .cloud { --c: var(--g); } .store { --c: var(--g); border-style: dashed; }
+  .local { --c: var(--a); } .cloud { --c: var(--g); }
   .between { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
   .mini { border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: .9rem; background: var(--box); transition: opacity .2s; }
   .mini b { display: block; font-size: .95rem; } .mini span { color: var(--mut); font-size: .82rem; }
@@ -52,53 +52,70 @@
   pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .6rem; overflow: auto; max-height: 16rem; font-size: .8rem; margin: .4rem 0 0; white-space: pre; }
   pre.dim { color: var(--mut); }
   .links { display: flex; gap: 1rem; margin-top: .3rem; }
+  .iconbtn { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .6rem; font-size: .88rem; }
+  svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .spin svg.i { animation: spin 1s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin svg.i { animation-duration: 3s; } }
+  .grow { flex: 1; }
+  .conn { display: flex; gap: .7rem; align-items: center; } .conn .big svg.i { width: 28px; height: 28px; color: var(--g); }
+  .conn-sync { display: flex; align-items: center; gap: .4rem; font-size: .88rem; margin: .3rem 0 .6rem; } .conn-sync svg.i { color: var(--g); width: 16px; }
+  .actgrid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; } .actgrid button { display: flex; align-items: center; justify-content: center; gap: .4rem; }
+  button.danger { color: var(--r); border-color: var(--r); }
+  #repo-row { margin-top: .5rem; }
+  .store { border: 1.8px dashed var(--g); border-radius: 10px; padding: 8px 10px; margin-top: .8rem; background: var(--bg); } .store h2 { margin-bottom: .2rem; font-size: .92rem; } .store pre { border: 0; padding: .2rem 0; max-height: 12rem; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <main>
   <h1>git-as-backend</h1>
-  <p class="tagline">Local-first storage in your users' own git repo. No backend to run. This page is the whole app: a list that lives on your device and syncs to a repo you own. <a href="https://github.com/barton-muller/git-as-backend">Source and docs</a>.</p>
+  <p class="tagline">Local-first storage in your users' own git repo. No backend to run. This static page is the whole app. <a href="https://github.com/barton-muller/git-as-backend">Source and docs</a>.</p>
   <p id="msg" role="status"></p>
 
   <section class="tier local" id="box-local">
-    <h2>On this device <small>this page, in your browser</small></h2>
+    <h2>Local</h2>
     <form id="add" class="row" style="margin-top:0">
       <input id="newtext" class="grow" placeholder="Add an item" aria-label="New item" autocomplete="off" maxlength="200">
       <button class="main" type="submit">Add</button>
     </form>
     <ul id="items" class="items compact"></ul>
     <p id="empty" class="mut" hidden>Nothing here yet.</p>
-    <div class="status"><span id="dot" class="dot"></span><span id="status-text"></span><button id="sync" type="button" hidden>Sync now</button></div>
-    <div class="links"><button class="link" id="export" type="button">Download as file</button><button class="link" id="clear" type="button">Clear this device</button></div>
+    <div class="status"><span id="dot" class="dot"></span><span id="status-text"></span><span class="grow"></span>
+      <button id="clear" class="iconbtn" type="button" title="Clear this device" aria-label="Clear this device"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>Clear device</span></button></div>
   </section>
 
   <div class="wire"><span>sign in, once</span></div>
   <div class="between">
     <div class="mini auth" id="box-auth"><b>Sign-in pages</b><span>github.com, gitlab.com, codeberg.org</span><br><span id="auth-note"></span></div>
-    <div class="mini relay" id="box-relay"><b>Relay, GitHub only</b><span>a Cloudflare Worker</span><br><span id="relay-note"></span></div>
+    <div class="mini relay" id="box-relay"><b>Relay, GitHub only</b><span>a tiny serverless function</span><br><span id="relay-note"></span></div>
   </div>
   <div class="wire"><span>then straight to the repo with a token</span></div>
 
   <section class="tier cloud" id="box-cloud">
-    <h2>Your git repo <small id="cloud-sub">not connected</small></h2>
+    <h2>Git cloud <small id="cloud-sub">not connected</small></h2>
 
     <div id="cloud-out">
       <div id="signin-host"></div>
-      <p class="note warn"><b>Use a test repo.</b> After you sign in, this page can read and write the repos you pick on GitHub, and so can anyone who controls this page. One button creates a private test repo. GitLab gives access to every repo you can write to, and Codeberg gives all-access API tokens too. Remove the app in your account settings at any time.</p>
+      <p class="note"><b>Your data stays in your own repo.</b> Not sure yet? Try a throwaway: one button makes a private test repo. On GitHub you choose which repos the app may touch and can remove it any time. GitLab and Codeberg cannot limit a sign-in to one repo, so for a tighter scope use an access token for a single repo.</p>
       <p class="mut" id="cfg-note" hidden>GitHub sign-in is off until <code>CONFIG</code> in <code>app.js</code> is filled in.</p>
       <div class="row"><button id="demo" type="button">Try it with a pretend cloud</button><button id="pubtoggle" type="button">View a public repo</button></div>
       <div id="pubform" class="row" hidden><input id="p-url" class="grow" placeholder="https://github.com/someone/their-data" aria-label="Public repo address" autocapitalize="off" autocomplete="off"><button id="p-open" type="button">Open</button></div>
     </div>
 
     <div id="cloud-in" hidden>
-      <p id="conn-now"></p>
-      <div id="repo-row">
+      <div class="conn"><span class="big"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><div><div>Syncing with <b id="conn-repo"></b></div><div class="mut" id="conn-who"></div></div></div>
+      <div class="mut conn-sync"><span id="conn-check"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span id="conn-time"></span></div>
+      <div class="actgrid">
+        <button id="sync" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8M18.5 2v4h-4M5.5 22v-4h4"/></svg><span>Sync now</span></button>
+        <button id="copyai" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg><span>Copy for AI</span></button>
+        <button id="choose" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-3-3M17 17H4l3 3"/></svg><span>Choose another repo</span></button>
+        <button id="disconnect" class="danger" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/></svg><span>Sign out</span></button>
+      </div>
+      <div id="repo-row" hidden>
         <div class="row"><select id="repo" class="grow" aria-label="Repo"></select></div>
         <div class="row"><button id="mkrepo" type="button">Create a private test repo</button><button id="install" type="button">Choose other repos</button></div>
       </div>
-      <label class="row"><input id="auto" type="checkbox"> Sync automatically after each change</label>
-      <div class="row"><button id="other" type="button" hidden>Edit from another device</button><span class="grow"></span><button id="disconnect" type="button">Disconnect</button></div>
+      <div class="row"><button id="other" type="button" hidden>Edit from another device</button></div>
     </div>
 
     <div id="viewer" hidden>
@@ -106,15 +123,12 @@
       <p class="mut">Files in the repo (tap to read it below):</p>
       <ul id="viewer-files" class="items files compact"></ul>
     </div>
-  </section>
 
-  <div class="wire"><span>what is stored</span></div>
-  <section class="tier store" id="box-json">
-    <h2><span id="json-name">list.json</span> <small id="json-sub"></small> <button id="raw-load" type="button" style="margin-left:auto">Refresh</button></h2>
-    <pre id="raw-text"></pre>
+    <div class="store" id="box-json">
+      <h2><span id="json-name">list.json</span> <small id="json-sub"></small></h2>
+      <pre id="raw-text"></pre>
+    </div>
   </section>
-
-  <p class="mut" style="margin-top:1.4rem">The list is kept on this device first and works offline. Connecting adds a copy in a git repo you own: private, with history, and readable by you, your other devices and an AI agent. Items merge one by one, newest edit wins, so two devices do not overwrite each other. Traffic is HTTPS only. The files in the repo are not encrypted, so keep the repo private.</p>
 </main>
 <script type="module" src="./app.js"></script>
 </body>

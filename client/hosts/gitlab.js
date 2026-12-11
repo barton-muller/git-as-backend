@@ -57,14 +57,12 @@ export const gitlab = {
         // GitLab does not compare the branch head. For a file we update or delete it compares last_commit_id, the last commit that
         // touched the file, so we read that first. A file that changed in between makes GitLab refuse, which is the Conflict.
         const lastCommit = async (path) => need(await http.get(`/repository/files/${encodeURIComponent(path)}`, { query: { ref: parent } }), 'last_commit_id').body.last_commit_id;
-        const actions = [];
-        for (const e of list) {
-          actions.push({
-            action: e.op, file_path: e.path,
-            ...(e.op === 'delete' ? {} : { content: e.text, encoding: 'text' }),
-            ...(e.op === 'create' ? {} : { last_commit_id: await lastCommit(e.path) }),
-          });
-        }
+        const ids = await Promise.all(list.map((e) => (e.op === 'create' ? null : lastCommit(e.path))));
+        const actions = list.map((e, i) => ({
+          action: e.op, file_path: e.path,
+          ...(e.op === 'delete' ? {} : { content: e.text, encoding: 'text' }),
+          ...(e.op === 'create' ? {} : { last_commit_id: ids[i] }),
+        }));
         const r = await http.post('/repository/commits', { branch, commit_message: message, actions }, { allow: [400] });
         if (!r.ok) {
           const why = r.body?.message ?? r.text;

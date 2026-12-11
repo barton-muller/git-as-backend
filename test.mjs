@@ -74,5 +74,26 @@ for (const f of ['ghstore.js', 'conflict.js', 'merge.js', 'store.js', 'demo.js',
   check(`docs/${f} is a copy of client/${f} (run npm run sync-docs)`, readFileSync(new URL(`./docs/${f}`, import.meta.url), 'utf8') === readFileSync(new URL(`./client/${f}`, import.meta.url), 'utf8'));
 }
 
+// the relay on plain Node and on Lambda (global fetch is stubbed above, so talk to the server with node:http)
+{
+  const http = await import('node:http');
+  const call = (port, path, { method = 'GET', headers = {}, body } = {}) => new Promise((resolve, reject) => {
+    const req = http.request({ port, path, method, headers }, (res) => { let s = ''; res.on('data', (c) => { s += c; }); res.on('end', () => resolve({ status: res.statusCode, text: s })); });
+    req.on('error', reject); req.end(body);
+  });
+  const { serve } = await import('./examples/relay/node.mjs');
+  const server = serve({ port: 0, env: { GITHUB_CLIENT_ID: 'Iv1', GITHUB_CLIENT_SECRET: 's', ALLOWED_ORIGINS: 'https://me.github.io' } });
+  await new Promise((r) => server.on('listening', r));
+  const port = server.address().port;
+  const r = await call(port, '/');
+  check('Node adapter: GET / reports configured', r.status === 200 && JSON.parse(r.text).configured === true && JSON.parse(r.text).version === VERSION);
+  const bad = await call(port, '/token', { method: 'POST', headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json' }, body: '{}' });
+  check('Node adapter: an origin that is not allowed is refused', bad.status === 403 || bad.status === 400);
+  server.close();
+  const { handler } = await import('./examples/relay/lambda.mjs');
+  const l = await handler({ rawPath: '/', rawQueryString: '', headers: { host: 'x.lambda-url.example' }, requestContext: { http: { method: 'GET' } } }, {}, { GITHUB_CLIENT_ID: 'Iv1', GITHUB_CLIENT_SECRET: 's', ALLOWED_ORIGINS: 'https://me.github.io' });
+  check('Lambda adapter: GET / reports configured', l.statusCode === 200 && JSON.parse(l.body).configured === true);
+}
+
 console.log(fails ? `${fails} failed` : 'all passed');
 process.exit(fails ? 1 : 0);

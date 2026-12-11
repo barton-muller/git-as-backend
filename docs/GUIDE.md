@@ -24,7 +24,7 @@ A static site, such as one on GitHub Pages, has no backend. The usual ways to ke
 git-as-backend uses something every developer, and a growing number of other people, already has: an account on a git host such as GitHub, GitLab or Codeberg. The data goes in a repo the person owns. You never hold it, and neither does the relay.
 
 What you get:
-- **No server and no database to run.** The relay is a function of about 110 lines on Cloudflare's free tier. It holds one secret and no data.
+- **No server and no database to run.** The relay is a function of about 110 lines that runs on any serverless host or Node server (see [RELAY.md](RELAY.md)). It holds one secret and no data.
 - **Identity for free.** "Sign in with GitHub", or a pasted token for GitHub, GitLab, Codeberg, Forgejo and Gitea, and no passwords.
 - **The person owns the data.** It is files in their repo, with history, diffs and revert. They can read it, edit it, or take it elsewhere.
 - **Several interfaces on one set of data.** A phone app, a dashboard, a script and an AI agent can all read and edit the same files. The agent just needs the repo.
@@ -45,7 +45,7 @@ For a comparison with the [remoteStorage](https://remotestorage.io/) protocol: t
 
 This section describes the GitHub sign-in. Connecting with a token on any host is described in [Merging and other git hosts](#merging-and-other-git-hosts). GitLab and Codeberg sign-in skips the relay: the page swaps the code for a token itself, with PKCE and no secret, because their token endpoints allow web pages (see [the diagram](how-it-works.svg) and [OAUTH-APPS.md](OAUTH-APPS.md)).
 
-Three parties: the **site** (static, in the browser), **GitHub**, and the **relay** (a Cloudflare Worker).
+Three parties: the **site** (static, in the browser), **GitHub**, and the **relay** (a tiny serverless function).
 
 **Why a relay at all.** GitHub's token endpoint needs the app's *client secret*, and a web page cannot keep a secret. It also does not allow calls from a web page (no CORS). So the one step that needs the secret runs on the relay. Everything else the site does itself.
 
@@ -64,7 +64,7 @@ Three parties: the **site** (static, in the browser), **GitHub**, and the **rela
 
 ## Set up
 
-You need a GitHub account and a free [Cloudflare](https://www.cloudflare.com/) account. All of it can be done from a phone browser.
+You need a GitHub account and an account on one host for the relay. These steps use the free [Cloudflare](https://www.cloudflare.com/) tier; [RELAY.md](RELAY.md) lists the others. All of it can be done from a phone browser.
 
 ### 1. Make a GitHub App
 
@@ -261,7 +261,7 @@ The stores share one implementation of everything that has to behave the same, a
 
 ## Security
 
-- The client secret exists only as a Cloudflare secret. Never put it in a repo, a website, a chat or a log.
+- The client secret exists only as a secret in your relay host. Never put it in a repo, a website, a chat or a log.
 - The relay refuses any origin not in `ALLOWED_ORIGINS` and any redirect address outside those origins. Answers are `Cache-Control: no-store`.
 - Tokens pass through the relay in memory only. If you change the code, do not log or store them.
 - PKCE ties each code to the browser that asked for it, so a stolen code is useless.

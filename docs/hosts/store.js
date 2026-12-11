@@ -14,11 +14,12 @@
 // files that are not there, folders, empty repos, a missing repo versus a missing branch, and branches.
 
 import { Conflict, Unsupported } from './errors.js';
+import { gitBlobId } from './blob.js';
 
 export function createGitStore({ host, label, ops, branch, folder = '', concurrency }) {
   const trimmed = folder.replace(/^\/+|\/+$/g, '');
   const prefix = trimmed ? `${trimmed}/` : '';
-  let last = { revision: null, files: {} }; // every file of the last fetch, with full paths
+  let last = { revision: null, files: {}, at: 0, primed: false }; // every file of the last fetch, with full paths, when it was current, and whether the caller vouched for it (prime)
 
   const inFolder = (files) => Object.fromEntries(Object.entries(files).filter(([p]) => p.startsWith(prefix)).map(([p, id]) => [p.slice(prefix.length), id]));
   const emptyRepo = () => new Unsupported(`${label} cannot take the first commit of an empty repo through its API. Add a first commit (a README) on ${label}, then connect.`, { host });
@@ -42,18 +43,33 @@ export function createGitStore({ host, label, ops, branch, folder = '', concurre
       if (head === null) {
         // No such branch. If the repo itself is missing, say so, instead of calling it empty.
         await ops.repoInfo();
-        last = { revision: null, files: {} };
+        last = { revision: null, files: {}, at: Date.now(), primed: false };
         return { revision: null, files: {} };
       }
-      last = { revision: head, files: await ops.listFiles(head) };
+      last = { revision: head, files: await ops.listFiles(head), at: Date.now(), primed: false };
       return { revision: head, files: inFolder(last.files) };
     },
 
     read: (id) => ops.readBlob(id),
 
+    // Just the branch's head commit, one request. null for a branch with no commits.
+    head: () => ops.branchHead(branch),
+
+    // Tells the store what the repo held at `revision` ({ path: contentId } relative to the folder), when the caller already knows it,
+    // so a commit does not need a fetch first. Only paths the next commit changes are looked up, so a partial list is enough.
+    prime({ revision, files }) {
+      last = { revision, files: Object.fromEntries(Object.entries(files).map(([p, id]) => [prefix + p, id])), at: Date.now(), primed: true };
+    },
+
+    // The content id the host will list for this text, computed here. Git hosts all use git's own blob id.
+    idOf: (text) => gitBlobId(text),
+
     async commit(expected, changes, message = 'Sync') {
       if (expected === null || expected === undefined) throw emptyRepo();
-      if ((await ops.branchHead(branch)) !== expected) throw new Conflict();
+      // Hosts that refuse a commit that is not on top of the branch say so themselves, so the head is not asked again. The others get the
+      // check, unless the caller read the head a moment ago and primed the store with it.
+      const fresh = last.primed && last.revision === expected && Date.now() - last.at < 3000;
+      if (concurrency !== 'branch' && !fresh && (await ops.branchHead(branch)) !== expected) throw new Conflict();
       if (last.revision !== expected) {
         await store.fetch();
         if (last.revision !== expected) throw new Conflict();

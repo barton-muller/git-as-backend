@@ -17,7 +17,7 @@ There are four ways for a person to connect, and the same data calls work with a
 | | GitHub | GitLab | Codeberg | Access token |
 |---|---|---|---|---|
 | The person | Presses a button, approves, picks repos | Presses a button, approves | Presses a button, approves | Pastes the repo address and a token |
-| What you run | A GitHub App and one small Cloudflare relay (it holds a secret, no data) | Nothing. Register an app once | Nothing. Register an app once | Nothing |
+| What you run | A GitHub App and one tiny serverless relay on any host (it holds a secret, no data) | Nothing. Register an app once | Nothing. Register an app once | Nothing |
 | Access it gives | Only the repos the person picks | Every repo they can write to | An all-access API token | What the token allows, as little as one repo |
 | Hosts | GitHub | gitlab.com, or a server you register on | codeberg.org, or any Forgejo or Gitea | GitHub, GitLab (subgroups too), Codeberg, Forgejo, Gitea |
 | Code | `createClient()`, or `createAuth()` | `createOAuth()`, or `createAuth()` | `createOAuth()`, or `createAuth()` | `storeFromUrl()` |
@@ -54,7 +54,7 @@ This builds on ideas from others: [unhosted](https://unhosted.org/) and [remoteS
 Only needed for "Sign in with GitHub". For tokens, skip to [Any host, with a token](#any-host-with-a-token).
 
 1. **Make a GitHub App.** It gives you a Client ID and a client secret. Takes 5 minutes. Optional: allow *Repository creation*, so your app can create a private repo for a new user with `createRepo()`. [Fields to fill in](docs/GUIDE.md#1-make-a-github-app).
-2. **Deploy the relay.** This button copies the repo into your GitHub account and deploys it to Cloudflare. It asks for the Client ID, the client secret and the list of sites that may use it. Then put the relay's address into the GitHub App's Setup URL as `<relay address>/return`.
+2. **Deploy the relay.** It is a plain `fetch(request, env)` function, so it runs on Workers, Deno, Vercel, Netlify, AWS Lambda or any Node host: see [docs/RELAY.md](docs/RELAY.md). The button below is the quickest route and deploys it to Cloudflare. It asks for the Client ID, the client secret and the list of sites that may use it. Then put the relay's address into the GitHub App's Setup URL as `<relay address>/return`.
 
    [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/barton-muller/git-as-backend)
 3. **Add it to your app.**
@@ -130,7 +130,7 @@ The **[full guide](docs/GUIDE.md)** says what this is good for, how it works in 
 
 | Path | What |
 |---|---|
-| `index.js`, `wrangler.toml` | The relay, a Cloudflare Worker |
+| `index.js`, `wrangler.toml` | The relay: portable `fetch` code, adapters in `examples/relay/` |
 | `client/ghstore.js` | Browser client for the GitHub sign-in: token renewal, read, write, list, remove |
 | `client/store.js`, `client/hosts/` | Stores for any git host from an address and a token. One shared store, one small adapter per host, shared errors |
 | `client/merge.js` | `syncFiles` and the merge rules |

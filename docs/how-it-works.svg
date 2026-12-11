@@ -57,7 +57,7 @@
 <rect class="rly" x="580" y="210" width="300" height="120" rx="14"/>
 <g class="ic" stroke="var(--o)" transform="translate(600 228) scale(1.6)"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></g>
 <text class="h" x="652" y="252">Relay, GitHub only</text>
-<text class="m" x="652" y="272">one Cloudflare Worker</text>
+<text class="m" x="652" y="272">a tiny serverless function</text>
 <text class="m" x="600" y="302">adds the client secret, asks GitHub,</text>
 <text class="m" x="600" y="320">keeps nothing</text>
 

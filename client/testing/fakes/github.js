@@ -29,6 +29,12 @@ export function fakeGitHub(repo = 'me/data') {
       if (method === 'GET' && (x = path.match(/^\/git\/commits\/([0-9a-f]+)$/))) {
         return m.commits.has(x[1]) ? { route: 'commit', status: 200, body: { sha: x[1], tree: { sha: treeOf(x[1]) } } } : notFound('commit');
       }
+      if (method === 'GET' && (x = path.match(/^\/git\/trees\/([0-9a-f]+)$/)) && m.commits.has(x[1])) {
+        // like GitHub, a commit stands for its tree, and the answer names the commit
+        const files = m.commits.get(x[1]).files;
+        if (query.get('recursive') !== '1') return { route: 'tree', status: 200, body: { sha: x[1], tree: [], truncated: false } };
+        return { route: 'tree', status: 200, body: { sha: x[1], truncated: false, tree: [...files].map(([path, sha]) => ({ path, mode: '100644', type: 'blob', sha, size: m.blobs.get(sha).length })) } };
+      }
       if (method === 'GET' && (x = path.match(/^\/git\/trees\/(tree-[0-9a-f]+)$/))) {
         const files = trees.get(x[1]) ?? m.commits.get(x[1].slice(5))?.files;
         if (!files) return notFound('tree');

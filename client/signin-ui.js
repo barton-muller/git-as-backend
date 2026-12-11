@@ -28,6 +28,13 @@ const CSS = `
 .gab-btn:hover:not(:disabled) { filter: brightness(1.15); }
 .gab-btn:disabled, .gab-connect:disabled { opacity: .55; cursor: not-allowed; }
 .gab-btn svg { width: 22px; height: 22px; fill: currentColor; flex: none; }
+.gab-btn { position: relative; }
+.gab-btn .gab-chev { position: absolute; right: 14px; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+.gab-tok.open .gab-chev { transform: rotate(180deg); }
+.gab-tok { border: 1px solid transparent; border-radius: var(--gab-radius, 10px); }
+.gab-tok.open { border-color: var(--gab-line, #cfccbd); padding-bottom: 14px; }
+.gab-tok.open > .gab-btn { border-bottom-left-radius: 0; border-bottom-right-radius: 0; margin: -1px -1px 0; width: calc(100% + 2px); }
+.gab-tok .gab-adv { padding: 0 14px; }
 @media (prefers-color-scheme: dark) { .gab-btn { background: var(--gab-btn-bg, #f2f0e5); color: var(--gab-btn-ink, #100f0f); border-color: var(--gab-line, #cfccbd); } }
 .gab-adv { display: grid; }
 .gab-adv[hidden] { display: none; }
@@ -48,6 +55,11 @@ function addStyles() {
 }
 
 const SVG = 'http://www.w3.org/2000/svg';
+const chevron = () => {
+  const s = document.createElementNS(SVG, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'gab-chev');
+  const p = document.createElementNS(SVG, 'path'); p.setAttribute('d', 'M6 9l6 6 6-6'); s.append(p);
+  return s;
+};
 const icon = (id) => {
   const s = document.createElementNS(SVG, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
   const p = document.createElementNS(SVG, 'path'); p.setAttribute('d', ICONS[id]); s.append(p);
@@ -87,12 +99,12 @@ export function createSignIn({ providers = ['github', 'gitlab', 'codeberg'], onP
       el('label', { textContent: 'Access token' }, token),
       el('label', { textContent: 'Branch, empty for the default' }, branch),
       connect);
-    const open = el('button', { type: 'button', className: 'gab-btn', ariaExpanded: 'false' }, icon('git'), labels.token ?? 'Sign in with access token');
+    const open = el('button', { type: 'button', className: 'gab-btn', ariaExpanded: 'false' }, icon('git'), labels.token ?? 'Sign in with access token', chevron());
     open.dataset.provider = 'token';
-    open.onclick = () => { adv.hidden = !adv.hidden; open.ariaExpanded = String(!adv.hidden); if (!adv.hidden) url.focus(); };
+    const tok = el('div', { className: 'gab-tok' }, open, adv);
+    open.onclick = () => { adv.hidden = !adv.hidden; tok.classList.toggle('open', !adv.hidden); open.ariaExpanded = String(!adv.hidden); if (!adv.hidden) url.focus(); };
     buttons.push(open);
-    root.insertBefore(open, error);
-    root.append(adv);
+    root.insertBefore(tok, error);
   }
 
   const ui = {

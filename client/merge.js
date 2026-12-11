@@ -52,7 +52,7 @@ export function mergeText(path, base, local, remote) {
 }
 
 // Brings local files and a store to the same state.
-//   store      see above
+//   store      see above. When it also has head(), prime() and idOf() (every git host store does), an unchanged repo costs one request.
 //   files      { path: text } the files this app has locally (only the ones it manages)
 //   base       what the last call returned as `base`, or null the first time
 //   merge      (path, baseText, localText, remoteText) => text | null, default mergeText. Use merge3Keys or mergeRecords inside for JSON
@@ -62,14 +62,22 @@ export function mergeText(path, base, local, remote) {
 // the paths that changed locally and the paths that were written to the store.
 export async function syncFiles(store, { files, base = null, merge = mergeText, include = () => true, message = 'Sync', attempts = 3 }) {
   for (let attempt = 0; attempt < attempts; attempt++) {
-    const snap = await store.fetch();
     const known = base?.files ?? {};
     const ids = base?.ids ?? {};
-    const remote = {};
-    for (const [path, id] of Object.entries(snap.files)) {
-      if (!include(path)) continue;
-      remote[path] = id === ids[path] && known[path] !== undefined ? known[path] : await store.read(id);
+    // Fast path: when the store can say its head cheaply and the head is where the last sync left it, the repo is exactly what `base`
+    // records, so there is nothing to list or read. One request when nothing changed, and no listing before a commit.
+    let snap = null;
+    let fromBase = false;
+    if (attempt === 0 && base?.revision && store.head && store.prime && Object.keys(known).every((p) => ids[p] !== undefined)) {
+      const head = await store.head();
+      if (head === base.revision) { snap = { revision: head, files: { ...ids } }; fromBase = true; }
     }
+    snap ??= await store.fetch();
+    const remote = {};
+    const wanted = Object.entries(snap.files).filter(([path]) => include(path));
+    await Promise.all(wanted.map(async ([path, id]) => {
+      remote[path] = id === ids[path] && known[path] !== undefined ? known[path] : await store.read(id);
+    }));
     const merged = {};
     const pulled = [];
     const changes = {};
@@ -80,10 +88,12 @@ export async function syncFiles(store, { files, base = null, merge = mergeText, 
       if ((text ?? undefined) !== remote[path]) changes[path] = text ?? null;
     }
     try {
+      if (fromBase && Object.keys(changes).length) store.prime(snap);
       const revision = Object.keys(changes).length ? await store.commit(snap.revision, changes, message) : snap.revision;
-      // the ids of the files that did not change; the written ones are read again next time
+      // the ids of the files that did not change, and of the ones just written when the store can work them out
       const newIds = {};
-      for (const [path, id] of Object.entries(snap.files)) if (include(path) && !(path in changes)) newIds[path] = id;
+      for (const [path, id] of wanted) if (!(path in changes)) newIds[path] = id;
+      if (store.idOf) for (const [path, text] of Object.entries(changes)) if (text !== null) newIds[path] = await store.idOf(text);
       // the base is a copy, so editing the returned files does not change it
       return { files: merged, base: { files: { ...merged }, ids: newIds, revision }, revision, pulled, pushed: Object.keys(changes) };
     } catch (e) {

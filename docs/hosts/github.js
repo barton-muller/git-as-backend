@@ -27,6 +27,7 @@ export const github = {
       if (!r.ok) return null;
       return need(r, 'object.sha').body.object.sha;
     };
+    const treeOf = new Map(); // commit -> its tree, for the commits we made or read, so a commit does not ask again
     return {
       async repoInfo() {
         const r = need(await http.get(''), 'default_branch');
@@ -34,8 +35,8 @@ export const github = {
       },
       branchHead: head,
       async listFiles(commit) {
-        const c = need(await http.get(`/git/commits/${commit}`), 'tree.sha');
-        const t = need(await http.get(`/git/trees/${c.body.tree.sha}`, { query: { recursive: '1' } }), 'tree');
+        // GitHub resolves a commit to its tree here, which saves a request
+        const t = need(await http.get(`/git/trees/${commit}`, { query: { recursive: '1' } }), 'tree');
         if (t.body.truncated) throw new HostError('This repo has too many files for GitHub to list in one answer.', { host: 'github', call: t.call });
         const files = {};
         for (const e of t.body.tree) if (e.type === 'blob') files[e.path] = e.sha;
@@ -46,9 +47,10 @@ export const github = {
       },
       async commit(branch, parent, list, message) {
         const entries = list.map((e) => ({ path: e.path, mode: '100644', type: 'blob', ...(e.op === 'delete' ? { sha: null } : { content: e.text }) }));
-        const base = need(await http.get(`/git/commits/${parent}`), 'tree.sha').body.tree.sha;
+        const base = treeOf.get(parent) ?? need(await http.get(`/git/commits/${parent}`), 'tree.sha').body.tree.sha;
         const tree = need(await http.post('/git/trees', { base_tree: base, tree: entries }), 'sha').body.sha;
         const commit = need(await http.post('/git/commits', { message, tree, parents: [parent] }), 'sha').body.sha;
+        treeOf.set(commit, tree);
         const moved = await http.patch(`/git/refs/heads/${encPath(branch)}`, { sha: commit, force: false }, { allow: [409, 422] });
         if (!moved.ok) throw new Conflict(); // not a fast-forward: the branch moved on
         return commit;

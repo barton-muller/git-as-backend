@@ -12,6 +12,7 @@
 
 import { Conflict } from './conflict.js';
 import { createStore, hosts, storeFromUrl } from './hosts/index.js';
+import { gitBlobId } from './hosts/blob.js';
 
 export { Conflict, createStore, hosts, storeFromUrl };
 export { detectHost, parseRepoUrl } from './hosts/index.js';
@@ -21,7 +22,6 @@ export function memoryStore() {
   let revision = 0;
   const files = new Map(); // path -> { id, text }
   const texts = new Map(); // id -> text
-  let n = 0;
   const store = {
     host: 'memory',
     capabilities: { createOnEmpty: true, concurrency: 'branch' },
@@ -34,12 +34,17 @@ export function memoryStore() {
       return { revision: revision ? `r${revision}` : null, files: Object.fromEntries([...files].map(([p, f]) => [p, f.id])) };
     },
     async read(id) { return texts.get(id); },
+    async head() { return revision ? `r${revision}` : null; },
+    prime() {},
+    idOf: (text) => gitBlobId(text),
     async commit(expected, changes) {
+      const ids = {};
+      for (const [path, text] of Object.entries(changes)) if (text !== null) ids[path] = await gitBlobId(text); // before the check, so check and write stay together
       if (store.beforeCommit) { const f = store.beforeCommit; store.beforeCommit = null; await f(); }
       if ((revision ? `r${revision}` : null) !== expected) throw new Conflict();
       for (const [path, text] of Object.entries(changes)) {
         if (text === null) files.delete(path);
-        else { const id = `b${++n}`; texts.set(id, text); files.set(path, { id, text }); }
+        else { texts.set(ids[path], text); files.set(path, { id: ids[path], text }); }
       }
       revision++;
       return `r${revision}`;
