@@ -1,9 +1,8 @@
 {
   "name": "pages-storage",
-  "private": true,
   "version": "0.3.0",
   "type": "module",
-  "description": "Token relay for Sign in with GitHub on static sites (Cloudflare Worker)",
+  "description": "Let a static site store its data in the visitor's own git repo: GitHub, GitLab, Codeberg, Forgejo, Gitea. No backend of your own.",
   "scripts": {
     "test": "node test.mjs && node client/test.mjs && node client/demo.test.mjs && node client/merge.test.mjs && node client/hosts.test.mjs",
     "sync-docs": "cp client/ghstore.js client/conflict.js client/merge.js client/store.js client/demo.js docs/ && mkdir -p docs/hosts && cp client/hosts/*.js docs/hosts/",
@@ -64,6 +63,34 @@
     "client/hosts/*.js",
     "client/hosts/errors.d.ts",
     "client/testing/*.js",
-    "client/testing/fakes/*.js"
-  ]
+    "client/testing/fakes/*.js",
+    "README.md",
+    "LICENSE",
+    "docs/GUIDE.md",
+    "docs/HOSTS.md"
+  ],
+  "keywords": [
+    "local-first",
+    "unhosted",
+    "git",
+    "github",
+    "gitlab",
+    "forgejo",
+    "codeberg",
+    "gitea",
+    "oauth",
+    "pkce",
+    "static-site",
+    "storage",
+    "sync",
+    "no-backend"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/barton-muller/pages-storage.git"
+  },
+  "homepage": "https://barton-muller.github.io/pages-storage/",
+  "bugs": {
+    "url": "https://github.com/barton-muller/pages-storage/issues"
+  }
 }

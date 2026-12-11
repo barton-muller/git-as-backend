@@ -2,6 +2,14 @@
 
 **Remote storage for static sites, using each person's own git account.** Your page reads and writes files in a git repo the person owns, on GitHub, GitLab, Codeberg or any Forgejo or Gitea server. No server, no database, no passwords. The data stays with its owner, with history, diffs and revert.
 
+It follows the [unhosted](https://unhosted.org/) idea: the app is static and the person's data lives where they choose. [remoteStorage](https://remotestorage.io/) pursued the same goal with a purpose-built protocol. Here the storage is a git host that people already have, which also gives history and files an AI agent can edit.
+
+**Who it is for.** Developers, who get storage without running a backend. The people using their apps need no technical skill: an account on GitHub (or another git host), one button, and a choice of repo. They never see a token.
+
+**Cross-app and AI.** The data is plain files in a repo the person owns. Several apps can use the same repo, each in its own folder, and an AI agent with access to the repo can read and edit the same data. [Go Find Yourself](https://barton-muller.github.io/find-your-self/) and [PlanHD](https://barton-muller.github.io/planhd/) both work this way. Say "move the figures task to Friday" to an agent and it edits the file.
+
+**Read-only sharing.** A public repo can be opened with no sign-in (`storeFromUrl(url, { anonymous: true })`), so an app can show someone else's data, such as a shared trip plan, from a link.
+
 There are two ways for a person to connect, and the same data calls work with both:
 
 | | Sign in with GitHub | An access token, any host |
@@ -25,9 +33,19 @@ One GitHub App and one relay serve every site you list. All pages under one GitH
 
 **Merging.** When several devices write the same repo, `syncFiles()` does a three-way merge against the last synced state, writes the result in one commit, and merges again if someone committed in the meantime. [Rules and examples](docs/GUIDE.md#merging-and-other-git-hosts).
 
+**Privacy.** Traffic goes over HTTPS only, between the browser and the git host (and the relay at sign-in). The files in the repo are not encrypted: whoever can read the repo can read the data, and so can the host. Use a private repo. End-to-end encryption of file contents is not provided.
+
 **Size limit:** it suits settings, notes, plans and small records, not images, uploads or heavy write traffic: every save is a commit, and `read` and `write` handle files up to about 1 MB each. More in [Limits](docs/GUIDE.md#limits).
 
 **[Try the live example](https://barton-muller.github.io/pages-storage/).** Sign in with GitHub, use the demo (no account needed), or open *Advanced* and connect a repo on GitHub, GitLab or Codeberg with a token. It browses a repo and creates, edits and deletes text files. The source is [`docs/index.html`](docs/index.html) and [`docs/app.js`](docs/app.js).
+
+## How this was built
+
+Most of the code was written by Claude, an AI assistant, from the author's instructions. It is tested rather than only read: `npm test` runs the relay, the client, the merge rules and every host adapter against a fake server of its host. The adapters have not yet been exercised against every host in production, so treat GitLab, Codeberg and Forgejo support as new, and report problems. Reviews and corrections are welcome.
+
+## Related work
+
+This builds on ideas from others: [unhosted](https://unhosted.org/) and [remoteStorage](https://remotestorage.io/) for user-owned storage from static apps, [StackEdit](https://github.com/benweet/stackedit) and [Decap CMS](https://decapcms.org/) for editing git-hosted files from a browser, and Obsidian's git sync plugins for note vaults. pages-storage aims to be a small reusable library across several git hosts, with sign-in scoped to the repos a person picks.
 
 ## Set up the GitHub sign-in
 
