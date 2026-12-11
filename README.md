@@ -1,7 +1,5 @@
 # git-as-backend
 
-<p align="center"><img src="docs/img/demo.gif" width="320" alt="The demo: a list is edited on the device, synced to a remote, and merged with an edit from another device"></p>
-
 **Local-first storage in your users' own git repo. No backend to run.** Your page reads and writes files in a git repo the person owns, on GitHub, GitLab, Codeberg or any Forgejo or Gitea server. No server, no database, no passwords. The data stays with its owner, with history, diffs and revert.
 
 It follows the [unhosted](https://unhosted.org/) idea: the app is static and the person's data lives where they choose. [remoteStorage](https://remotestorage.io/) pursued the same goal with a purpose-built protocol. Here the storage is a git host that people already have, which also gives history and files an AI agent can edit.
@@ -12,17 +10,19 @@ It follows the [unhosted](https://unhosted.org/) idea: the app is static and the
 
 **Read-only sharing.** A public repo can be opened with no sign-in (`storeFromUrl(url, { anonymous: true })`), so an app can show someone else's data, such as a shared trip plan, from a link.
 
-There are two ways for a person to connect, and the same data calls work with both:
+![How sign-in and storage work: the page on the device, the sign-in pages, the relay for GitHub, and the person's own repo](docs/how-it-works.svg)
 
-| | Sign in with GitHub | An access token, any host |
-|---|---|---|
-| Host | GitHub | GitHub, GitLab (subgroups too), Codeberg, Forgejo, Gitea |
-| The person | Presses a button, approves, picks repos | Pastes the repo address and a token |
-| What you run | One small Cloudflare relay (it holds a secret, no data) | Nothing |
-| Code | `createClient()` from `git-as-backend/client` | `storeFromUrl()` from `git-as-backend/store` |
-| Merging several devices | `syncFiles()` over a store | `syncFiles()` over a store |
+There are four ways for a person to connect, and the same data calls work with all of them. [`createAuth()`](docs/GUIDE.md#one-sign-in-for-github-gitlab-and-codeberg) and a drop-in sign-in block put them behind one set of calls.
 
-![How sign-in works: the site, GitHub, the relay and the person's own repo](docs/how-it-works.svg)
+| | GitHub | GitLab | Codeberg | Access token |
+|---|---|---|---|---|
+| The person | Presses a button, approves, picks repos | Presses a button, approves | Presses a button, approves | Pastes the repo address and a token |
+| What you run | A GitHub App and one small Cloudflare relay (it holds a secret, no data) | Nothing. Register an app once | Nothing. Register an app once | Nothing |
+| Access it gives | Only the repos the person picks | Every repo they can write to | An all-access API token | What the token allows, as little as one repo |
+| Hosts | GitHub | gitlab.com, or a server you register on | codeberg.org, or any Forgejo or Gitea | GitHub, GitLab (subgroups too), Codeberg, Forgejo, Gitea |
+| Code | `createClient()`, or `createAuth()` | `createOAuth()`, or `createAuth()` | `createOAuth()`, or `createAuth()` | `storeFromUrl()` |
+
+Registering the apps, and what each token needs: [docs/OAUTH-APPS.md](docs/OAUTH-APPS.md).
 
 **Sign in with GitHub.**
 1. **Sign in.** Your page sends the person to GitHub. They approve and pick which repos the app may use. GitHub sends them back with a one-time code.
@@ -39,7 +39,7 @@ One GitHub App and one relay serve every site you list. All pages under one GitH
 
 **Size limit:** it suits settings, notes, plans and small records, not images, uploads or heavy write traffic: every save is a commit, and `read` and `write` handle files up to about 1 MB each. More in [Limits](docs/GUIDE.md#limits).
 
-**[Try the live demo](https://barton-muller.github.io/git-as-backend/).** A small list app that works on the device first and syncs to a git repo. Try it with no account (a pretend remote in your browser, with a button that simulates a second device), sign in with GitHub, connect any host with a token under *Advanced*, or open a public repo read-only. The source is [`docs/index.html`](docs/index.html) and [`docs/app.js`](docs/app.js), about 400 lines on top of `syncFiles()`.
+**[Try the live demo](https://barton-muller.github.io/git-as-backend/).** The page is laid out like the diagram: a small list on the device, the sign-in pages and relay it would use, your repo with the sign-in buttons, and the exact `list.json` that ends up stored there. Try it with a pretend cloud (no account, with a button that simulates a second device), sign in with GitHub, GitLab or Codeberg, paste an access token, or open a public repo read-only. The source is [`docs/index.html`](docs/index.html) and [`docs/app.js`](docs/app.js).
 
 ## How this was built
 

@@ -8,7 +8,9 @@ While the version is 0.x, a minor bump may change the client API. Pin a tag or c
 - **`git-as-backend/oauth`:** `createOAuth({ host, clientId, redirectUri })` signs a person in to GitLab, Codeberg or a Forgejo or Gitea server from a static page, with authorization code and PKCE and no relay. `signIn`, `handleReturn`, `token` (refreshes before expiry), `signOut`, `repos`, `createRepo`. Pass `token: () => auth.token()` to `storeFromUrl`.
 - **`git-as-backend/auth`:** `createAuth({ github, gitlab, codeberg })` puts the three hosts behind one set of calls: `handleReturn`, `active`, `signIn(id)`, `signOut`, `login`, `repos`, `createRepo`, `store(repoId, { folder })`.
 - **`git-as-backend/signin-ui`:** `createSignIn()` draws a button per host and a collapsed "Advanced: connect with a token" form. Framework-free, themed with `--gab-*` CSS variables.
-- **Demo:** uses both. GitLab and Codeberg buttons appear when a client ID is set in `docs/app.js`.
+- **Sign-in block:** a fourth button, "Sign in with access token" with the Git logo, opens the token form.
+- **Demo:** rebuilt as a vertical version of the diagram: list on the device, the sign-in pages and relay, the repo with the sign-in block, and the stored `list.json`. The diagram shows GitLab, Codeberg and token sign-in.
+- **Docs:** `docs/OAUTH-APPS.md` covers registering the apps on every host and creating tokens. The demo GIF is gone.
 - **Guide:** how to register the GitLab and Codeberg apps, and how to create a token on each host.
 
 ## Rename

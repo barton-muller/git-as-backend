@@ -24,7 +24,7 @@ const $ = (id) => document.getElementById(id);
 const store = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* storage blocked */ } };
 const load = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const json = (k, d) => { try { return JSON.parse(load(k)) ?? d; } catch { return d; } };
-const K = { list: `${NAME}:list`, base: `${NAME}:base`, mode: `${NAME}:mode`, repo: `${NAME}:repo`, auto: `${NAME}:auto`, fake: `${NAME}:fake`, pub: `${NAME}:public`, seen: `${NAME}:seen` };
+const K = { list: `${NAME}:list`, base: `${NAME}:base`, mode: `${NAME}:mode`, repo: `${NAME}:repo`, auto: `${NAME}:auto`, fake: `${NAME}:fake`, pub: `${NAME}:public` };
 const TOKEN = `${NAME}:git`;
 
 // ---------- the list: records { id, text, done, updatedAt, deleted? }, deletes are tombstones ----------
@@ -50,10 +50,12 @@ const persist = () => { store(K.list, serialise(items)); store(`${NAME}:dirty`, 
 const touch = () => { version++; dirty = true; persist(); render(); schedule(); };
 
 // ---------- connection ----------
-let mode = load(K.mode) || 'local';           // local | demo | github | token | public
+let mode = load(K.mode) || 'local';           // local | demo | account | token | public
 let remote = null;                            // the store of the current mode, or null
+let remoteText = null;                        // list.json as the repo holds it, for the box at the bottom
 const auth = createAuth({ name: NAME, github: CONFIG, gitlab: GITLAB, codeberg: CODEBERG, redirectUri: location.origin === new URL(HOME).origin ? HOME : undefined });
 let provider = null;                          // 'github' | 'gitlab' | 'codeberg' while mode is 'account'
+let loginName = '';
 let publicError = '';
 const say = (t, err = false) => { $('msg').textContent = t; $('msg').classList.toggle('err', err); };
 const fail = (e) => say(e instanceof Conflict ? 'The repo changed while syncing. Press Sync again.' : (e?.message || String(e)), true);
@@ -64,12 +66,12 @@ const fakeRemote = async () => {
   if (saved && Object.keys(saved).length) await s.commitElsewhere(saved);
   const commit = s.commit.bind(s);
   s.commit = async (...a) => { const r = await commit(...a); store(K.fake, JSON.stringify(s.files)); return r; };
-  s.label = 'the demo remote';
+  s.label = 'the pretend cloud';
   return s;
 };
 
 async function connect() {
-  remote = null; publicError = '';
+  remote = null; remoteText = null; publicError = '';
   try {
     if (mode === 'demo') remote = await fakeRemote();
     else if (mode === 'account') {
@@ -101,7 +103,8 @@ async function fillRepos() {
 }
 
 const writable = () => remote && mode !== 'public';
-const label = () => ({ demo: 'the demo remote', account: $('repo').selectedOptions[0]?.textContent, token: (() => { try { return JSON.parse(sessionStorage.getItem(TOKEN)).url.replace(/^https?:\/\/|\.git$/g, ''); } catch { return 'your repo'; } })(), public: (load(K.pub) || '').replace(/^https?:\/\/|\.git$/g, '') })[mode];
+const tail = (u) => (u || '').replace(/^https?:\/\/|\.git$/g, '');
+const label = () => ({ demo: 'the pretend cloud', account: $('repo').selectedOptions[0]?.textContent, token: (() => { try { return tail(JSON.parse(sessionStorage.getItem(TOKEN)).url); } catch { return 'your repo'; } })(), public: tail(load(K.pub)) })[mode];
 
 // ---------- sync ----------
 let syncing = false, timer = 0, lastSync = load(`${NAME}:last`) ? Number(load(`${NAME}:last`)) : 0, syncError = '';
@@ -111,13 +114,15 @@ function schedule() {
 }
 async function sync() {
   if (!writable() || syncing) return;
-  syncing = true; syncError = ''; clearTimeout(timer); status();
+  syncing = true; syncError = ''; clearTimeout(timer); render();
   const at = version;
   try {
     const result = await syncFiles(remote, { files: { [FILE]: serialise(items) }, base, merge: mergeList, include: (p) => p === FILE, message: 'Update list' });
-    const merged = parse(result.files[FILE] ?? serialise({}));
+    const text = result.files[FILE] ?? serialise({});
+    const merged = parse(text);
     // edits made while the sync ran are newer: keep them and sync again
     items = at === version ? merged : mergeRecords(items, merged);
+    remoteText = text;
     base = result.base;
     dirty = at !== version;
     lastSync = Date.now();
@@ -126,6 +131,15 @@ async function sync() {
     if (dirty) schedule();
   } catch (e) { syncError = e instanceof Conflict ? 'The repo kept changing. Try again.' : e.message; say(syncError, true); }
   finally { syncing = false; render(); }
+}
+
+async function refreshJson() {
+  if (!writable()) return render();
+  try {
+    const snap = await remote.fetch();
+    remoteText = snap.files[FILE] ? await remote.read(snap.files[FILE]) : null;
+  } catch (e) { fail(e); }
+  render();
 }
 
 // ---------- rendering ----------
@@ -162,75 +176,73 @@ function renderItems(target, list, readOnly) {
   return live.length;
 }
 
-function status() {
+let shown = null; // the file chosen in the public viewer: { path, text }
+
+function render() {
+  const n = renderItems($('items'), items, false);
+  $('empty').hidden = n > 0;
+
+  // status line in the local box
   const dot = $('dot'), text = $('status-text');
   dot.className = 'dot';
-  $('sync').hidden = !writable();
-  $('sync').disabled = syncing;
-  if (mode === 'public') { text.textContent = `Viewing ${label()}, read-only.`; return; }
-  if (!writable()) { text.textContent = 'Stored on this device only.'; return; }
+  $('sync').hidden = !writable(); $('sync').disabled = syncing;
   const ago = lastSync ? new Date(lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null;
-  if (syncing) text.textContent = `Syncing with ${label()}…`;
+  if (!writable()) text.textContent = 'Stored on this device only.';
+  else if (syncing) text.textContent = `Syncing with ${label()}…`;
   else if (syncError) { dot.classList.add('err'); text.textContent = `Not synced: ${syncError}`; }
   else if (dirty) { dot.classList.add('dirty'); text.textContent = `Changes not yet saved to ${label()}.`; }
   else { dot.classList.add('ok'); text.textContent = `In sync with ${label()}${ago ? ` at ${ago}` : ''}.`; }
-}
 
-function render() {
-  const view = mode === 'public';
-  $('app').hidden = view; $('viewer').hidden = !view;
-  $('local-note').hidden = mode !== 'local';
-  const n = renderItems($('items'), items, false);
-  $('empty').hidden = n > 0;
-  status();
-  // settings
-  const conn = mode !== 'local';
-  $('conn-choices').hidden = conn;
-  $('disconnect').hidden = !conn;
-  $('conn-now').textContent = { local: 'This device only.', demo: 'Offline demo: a pretend remote kept in this browser.', account: `${NAMES[provider] ?? 'Account'}, signed in as ${loginName}.`, token: `Token connection to ${label()}.`, public: `Viewing a public repo, read-only: ${label()}.` }[mode];
-  $('sec-repo').hidden = mode !== 'account';
+  // sign-in pages and relay, lit when this connection uses them
+  const gh = mode === 'account' && provider === 'github';
+  const direct = mode === 'account' && provider !== 'github';
+  $('box-auth').classList.toggle('on', mode === 'account'); $('box-auth').classList.toggle('off', mode !== 'account');
+  $('box-relay').classList.toggle('on', gh); $('box-relay').classList.toggle('off', !gh);
+  $('auth-note').textContent = mode === 'account' ? `Signed in through ${NAMES[provider]}.` : mode === 'token' ? 'Not used: you pasted a token.' : 'Not used yet.';
+  $('relay-note').textContent = gh ? 'Swapped the code for a token. Renews it every 8 hours.' : direct ? 'Not used: the page swaps the code itself.' : 'Only for GitHub sign-in.';
+
+  // the repo box
+  const connected = mode === 'demo' || mode === 'account' || mode === 'token';
+  $('cloud-out').hidden = mode !== 'local';
+  $('cloud-in').hidden = !connected;
+  $('viewer').hidden = mode !== 'public';
+  $('cloud-sub').textContent = connected ? label() || '' : mode === 'public' ? `${label()} (read-only)` : 'not connected';
+  $('conn-now').textContent = { demo: 'A pretend cloud kept in this browser, so you can try syncing without an account.', account: `${NAMES[provider] ?? 'Account'}, signed in as ${loginName}.`, token: `Connected with a token to ${label()}.` }[mode] ?? '';
+  $('repo-row').hidden = mode !== 'account';
   $('install').hidden = provider !== 'github';
-  $('sec-sync').hidden = !writable();
   $('other').hidden = mode !== 'demo';
   $('auto').checked = load(K.auto) === '1';
-  $('sync2').disabled = syncing;
-  [...document.querySelectorAll('.sec')].filter((s) => !s.hidden && s.querySelector('.num')).forEach((s, i) => { s.querySelector('.num').textContent = i + 1; });
+
+  // what is stored
+  const pre = $('raw-text');
+  const real = mode === 'public' ? shown?.text : remoteText;
+  $('json-name').textContent = mode === 'public' ? shown?.path ?? 'a file in the repo' : FILE;
+  $('json-sub').textContent = mode === 'public' ? '' : connected ? `in ${label()}` : 'not stored yet, this is what would be';
+  $('raw-load').hidden = !connected;
+  pre.textContent = real ?? (mode === 'public' ? 'Pick a file above.' : connected ? '(the file is not in the repo yet)' : serialise(items));
+  pre.classList.toggle('dim', real == null && mode !== 'public');
 }
-let loginName = '';
 
 // ---------- public viewer ----------
 async function showPublic() {
   $('viewer-name').textContent = label();
-  $('viewer-text').hidden = true;
+  shown = null;
   let files;
   try { files = Object.entries((await remote.fetch()).files).sort(([a], [b]) => a.localeCompare(b)); } catch (e) { return fail(e); }
-  const listFile = files.find(([p]) => p === `${FOLDER}/${FILE}` || p === FILE);
-  $('viewer-list').hidden = true;
-  if (listFile) {
-    try { renderItems($('viewer-items'), parse(await remote.read(listFile[1])), true); $('viewer-list').hidden = false; } catch { /* not ours */ }
-  }
   $('viewer-files').replaceChildren(...files.slice(0, 200).map(([p, fid]) => {
     const li = el('li', { textContent: p });
     li.onclick = async () => {
-      try { const t = await remote.read(fid); $('viewer-text').textContent = t.length > 20000 ? `${t.slice(0, 20000)}\n…` : t; $('viewer-text').hidden = false; } catch (e) { fail(e); }
+      try { const t = await remote.read(fid); shown = { path: p, text: t.length > 20000 ? `${t.slice(0, 20000)}\n…` : t }; render(); } catch (e) { fail(e); }
     };
     return li;
   }));
+  const own = files.find(([p]) => p === `${FOLDER}/${FILE}` || p === FILE);
+  if (own) { try { shown = { path: own[0], text: await remote.read(own[1]) }; } catch { /* not ours */ } }
   if (files.length > 200) $('viewer-files').append(el('li', { textContent: `…and ${files.length - 200} more` }));
+  render();
 }
 
 // ---------- wiring ----------
-const go = (page) => { location.hash = `#/${page}`; };
-const route = () => {
-  const settings = location.hash === '#/settings';
-  $('page-list').hidden = settings; $('page-settings').hidden = !settings;
-  $('tab-list').ariaCurrent = settings ? null : 'page'; $('tab-settings').ariaCurrent = settings ? 'page' : null;
-};
-addEventListener('hashchange', () => { say(''); route(); });
-$('tab-list').onclick = () => go('list'); $('tab-settings').onclick = () => go('settings');
-document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
-document.querySelectorAll('.q').forEach((b) => { b.onclick = () => { $(b.dataset.hint).hidden = !$(b.dataset.hint).hidden; }; });
-
 $('add').onsubmit = (e) => {
   e.preventDefault();
   const text = $('newtext').value.trim();
@@ -240,44 +252,47 @@ $('add').onsubmit = (e) => {
   $('newtext').value = '';
   touch();
 };
-$('sync').onclick = sync; $('sync2').onclick = sync;
+$('sync').onclick = sync;
 $('auto').onchange = () => { store(K.auto, $('auto').checked ? '1' : '0'); schedule(); };
 
-const setMode = (m) => { base = null; store(K.base, null); lastSync = 0; store(`${NAME}:last`, null); syncError = ''; mode = m; store(K.mode, m === 'local' ? null : m); };
+const setMode = (m) => { base = null; store(K.base, null); lastSync = 0; store(`${NAME}:last`, null); syncError = ''; shown = null; mode = m; store(K.mode, m === 'local' ? null : m); };
 const signin = createSignIn({
   providers: auth.providers,
-  onProvider: (id) => { setMode('account'); auth.signIn(id).catch((e) => signin.setError(e.message)); },
+  onProvider: (pid) => { setMode('account'); auth.signIn(pid).catch((e) => signin.setError(e.message)); },
   onToken: ({ url, token, branch }) => connectToken(url, token, branch),
-  tokenHelpUrl: 'https://github.com/barton-muller/git-as-backend/blob/main/docs/GUIDE.md#creating-a-token',
+  tokenHelpUrl: 'https://github.com/barton-muller/git-as-backend/blob/main/docs/OAUTH-APPS.md#access-tokens',
 });
 $('signin-host').append(signin.el);
+
 $('demo').onclick = async () => {
   setMode('demo'); await connect();
   if (!Object.keys(items).length) {
     for (const t of ['Try editing an item', 'Tick one off', 'Press Sync, then "Edit from another device"']) { const k = id(); items[k] = { id: k, text: t, done: false, updatedAt: now() }; }
     dirty = true; persist();
   }
-  render(); go('list'); sync();
+  render(); sync();
 };
 async function connectToken(url, token, branch) {
   const p = parseRepoUrl(url);
   if (!p || !(token || p.token)) return signin.setError('Enter the repo address (https://host/owner/name.git) and a token.');
   sessionStorage.setItem(TOKEN, JSON.stringify({ url, branch, token: token || p.token }));
   setMode('token'); say('Connecting…'); await connect();
-  if (mode === 'token') { say(''); render(); go('list'); sync(); } else signin.setError(publicError);
+  if (mode === 'token') { say(''); render(); sync(); } else signin.setError(publicError);
 }
+$('pubtoggle').onclick = () => { $('pubform').hidden = !$('pubform').hidden; };
 $('p-open').onclick = async () => {
   const url = $('p-url').value.trim();
   if (!parseRepoUrl(url)) return say('Enter a repo address, for example https://github.com/someone/their-data', true);
   store(K.pub, url); setMode('public'); say('Opening…'); await connect();
-  if (mode === 'public') { say(''); render(); go('list'); showPublic(); }
+  if (mode === 'public') { say(''); render(); showPublic(); }
 };
-$('disconnect').onclick = async () => {
+const leave = async () => {
   if (mode === 'account') await auth.signOut();
   sessionStorage.removeItem(TOKEN);
-  remote = null; setMode('local'); dirty = Object.keys(items).length > 0; persist(); say('Disconnected. The list stays on this device.'); render();
+  remote = null; remoteText = null; provider = null; setMode('local'); dirty = Object.keys(items).length > 0; persist(); say('Disconnected. The list stays on this device.'); render();
 };
-$('repo').onchange = async () => { store(K.repo, $('repo').value); base = null; store(K.base, null); try { remote = await auth.store($('repo').value, { folder: FOLDER }); } catch (e) { return fail(e); } render(); sync(); };
+$('disconnect').onclick = leave; $('viewer-close').onclick = leave;
+$('repo').onchange = async () => { store(K.repo, $('repo').value); base = null; store(K.base, null); remoteText = null; try { remote = await auth.store($('repo').value, { folder: FOLDER }); } catch (e) { return fail(e); } render(); sync(); };
 $('mkrepo').onclick = async () => {
   $('mkrepo').disabled = true; say('Creating a private repo…');
   try {
@@ -298,15 +313,10 @@ $('other').onclick = async () => {
     theirs[k] = { id: k, text: `Added from another device at ${new Date().toLocaleTimeString()}`, done: false, updatedAt: now() };
     await remote.commitElsewhere({ [FILE]: serialise(theirs) });
     say('Another device added an item to the remote. Press Sync now to merge it.');
+    await refreshJson();
   } catch (e) { fail(e); }
 };
-$('raw-load').onclick = async () => {
-  try {
-    const snap = await remote.fetch();
-    const text = snap.files[FILE] ? await remote.read(snap.files[FILE]) : '(the file is not in the repo yet)';
-    $('raw-text').textContent = text; $('raw-text').hidden = false;
-  } catch (e) { fail(e); }
-};
+$('raw-load').onclick = refreshJson;
 $('export').onclick = () => {
   const a = el('a', { href: URL.createObjectURL(new Blob([serialise(items)], { type: 'application/json' })), download: 'list.json' });
   a.click(); URL.revokeObjectURL(a.href);
@@ -314,13 +324,11 @@ $('export').onclick = () => {
 $('clear').onclick = () => { if (!confirm('Remove the list from this device?')) return; items = {}; base = null; store(K.base, null); dirty = false; persist(); render(); say('Cleared on this device.'); };
 
 // ---------- start ----------
-if (!auth.providers.includes('github')) { $('cfg-note').hidden = false; }
-const returning = ['code', 'installation_id', 'error'].some((k) => new URLSearchParams(location.search).has(k));
-try { if (await auth.handleReturn()) { mode = 'account'; store(K.mode, 'account'); if (returning) location.hash = '#/settings'; } } catch (e) { say(e.message, true); }
+if (!auth.providers.includes('github')) $('cfg-note').hidden = false;
+try { if (await auth.handleReturn()) { mode = 'account'; store(K.mode, 'account'); } } catch (e) { say(e.message, true); }
 await connect();
 if (mode === 'account') loginName = (await auth.login().catch(() => '')) || '';
-route();
 render();
 if (mode === 'public' && remote) showPublic();
-else if (mode === 'account' && !remote) { say(publicError || 'Signed in. Create a private test repo, or pick one you have.', !!publicError); if (location.hash !== '#/settings') go('settings'); }
+else if (mode === 'account' && !remote) say(publicError || 'Signed in. Create a private test repo, or pick one you have.', !!publicError);
 else if (writable() && (dirty || !base)) sync();

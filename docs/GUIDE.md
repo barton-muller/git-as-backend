@@ -43,7 +43,7 @@ For a comparison with the [remoteStorage](https://remotestorage.io/) protocol: t
 
 ## How it works
 
-This section describes the GitHub sign-in. Connecting with a token on any host is described in [Merging and other git hosts](#merging-and-other-git-hosts).
+This section describes the GitHub sign-in. Connecting with a token on any host is described in [Merging and other git hosts](#merging-and-other-git-hosts). GitLab and Codeberg sign-in skips the relay: the page swaps the code for a token itself, with PKCE and no secret, because their token endpoints allow web pages (see [the diagram](how-it-works.svg) and [OAUTH-APPS.md](OAUTH-APPS.md)).
 
 Three parties: the **site** (static, in the browser), **GitHub**, and the **relay** (a Cloudflare Worker).
 
@@ -202,24 +202,7 @@ const store = await auth.store(repos[0].id, { folder: 'my-app' });   // then syn
 
 A host with no client ID gets no button. The block takes its colours from `--gab-*` CSS variables (`--gab-btn-bg`, `--gab-btn-ink`, `--gab-line`, `--gab-ink`, `--gab-mute`, `--gab-field`, `--gab-accent`, `--gab-error`, `--gab-radius`), so it can match your app.
 
-### Registering GitLab and Codeberg
-
-You register once per host, and the same registration can serve all your sites if you list one redirect address that forwards on (see `examples/pages-home`).
-
-- **GitLab:** Edit profile, **Applications** (`https://gitlab.com/-/user_settings/applications`), **Add new application**. Redirect URI: your home page, plus `http://127.0.0.1:<port>/` for local tests. **Untick Confidential.** Tick the `api` scope: the commit API needs it. Copy the *Application ID*. GitLab has no per-repo scope, so a signed-in site can reach every repo the person can write to. Say so in your UI.
-- **Codeberg:** Settings, **Applications** (`https://codeberg.org/user/settings/applications`), *Manage OAuth2 applications*. Same redirect addresses. **Untick Confidential client.** Copy the *Client ID*.
-
-Neither needs a secret. If a secret is shown, you did not untick Confidential. Delete it and fix the setting, because a public page must never hold one. Another Forgejo or GitLab server needs its own registration: `createOAuth({ host: { kind: 'forgejo', origin: 'https://git.example.org' }, … })` (see `oauth.js`).
-
-### Creating a token
-
-For the token form, one repo and one token with write access is enough:
-
-- **GitHub:** Settings, Developer settings, *Fine-grained tokens*. Pick the one repo, permission *Contents: Read and write*.
-- **GitLab:** the project's Settings, *Access tokens*. Role Developer, scope `api`. A personal access token with `api` also works.
-- **Codeberg, Forgejo, Gitea:** Settings, Applications, *Generate new token*, with read and write access to repositories.
-
-Keep the repo private: the files in it are not encrypted.
+The steps to register the apps on GitHub, GitLab and Codeberg, and to create access tokens, are in [Registering sign-in apps and creating tokens](OAUTH-APPS.md).
 
 ## Several sites and domains
 

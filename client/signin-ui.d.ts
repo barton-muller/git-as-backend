@@ -6,8 +6,8 @@ export interface SignInOptions {
   onToken?: (value: { url: string; token: string; branch: string }) => void;
   tokenHelpUrl?: string;
   tokenPlaceholder?: string;
-  labels?: Partial<Record<ProviderId, string>>;
+  labels?: Partial<Record<ProviderId | 'token', string>>;
 }
 export interface SignInUi { el: HTMLElement; setError(message: string): void; setBusy(busy: boolean): void; destroy(): void }
-export const NAMES: Record<ProviderId, string>;
+export const NAMES: Record<ProviderId | 'git', string>;
 export function createSignIn(options?: SignInOptions): SignInUi;
