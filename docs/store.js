@@ -22,6 +22,21 @@ export function memoryStore() {
   let revision = 0;
   const files = new Map(); // path -> { id, text }
   const texts = new Map(); // id -> text
+  let elsewhere = Promise.resolve();
+  const idsOf = async (changes) => {
+    const ids = {};
+    for (const [path, text] of Object.entries(changes)) if (text !== null) ids[path] = await gitBlobId(text);
+    return ids;
+  };
+  const write = (expected, changes, ids) => {
+    if ((revision ? `r${revision}` : null) !== expected) throw new Conflict();
+    for (const [path, text] of Object.entries(changes)) {
+      if (text === null) files.delete(path);
+      else { texts.set(ids[path], text); files.set(path, { id: ids[path], text }); }
+    }
+    revision++;
+    return `r${revision}`;
+  };
   const store = {
     host: 'memory',
     capabilities: { createOnEmpty: true, concurrency: 'branch' },
@@ -38,19 +53,17 @@ export function memoryStore() {
     prime() {},
     idOf: (text) => gitBlobId(text),
     async commit(expected, changes) {
-      const ids = {};
-      for (const [path, text] of Object.entries(changes)) if (text !== null) ids[path] = await gitBlobId(text); // before the check, so check and write stay together
+      const ids = await idsOf(changes); // before the check, so check and write stay together
       if (store.beforeCommit) { const f = store.beforeCommit; store.beforeCommit = null; await f(); }
-      if ((revision ? `r${revision}` : null) !== expected) throw new Conflict();
-      for (const [path, text] of Object.entries(changes)) {
-        if (text === null) files.delete(path);
-        else { texts.set(ids[path], text); files.set(path, { id: ids[path], text }); }
-      }
-      revision++;
-      return `r${revision}`;
+      await elsewhere; // a commit the hook started has landed before we look
+      return write(expected, changes, ids);
     },
     // A commit by somebody else.
-    async commitElsewhere(changes) { return store.commit(revision ? `r${revision}` : null, changes); },
+    commitElsewhere(changes) {
+      const p = idsOf(changes).then((ids) => write(revision ? `r${revision}` : null, changes, ids));
+      elsewhere = p.catch(() => {});
+      return p;
+    },
     get files() { return Object.fromEntries([...files].map(([p, f]) => [p, f.text])); },
   };
   return store;
