@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https://api.github.com https://pages-storage-active.barton-fna.workers.dev https://codeberg.org https://gitlab.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src https://api.github.com https://pages-storage-active.barton-fna.workers.dev https://codeberg.org https://gitlab.com; base-uri 'none'; form-action 'none'">
 <title>git-as-backend demo</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
 <style>
   :root { --bg:#fffcf0; --fg:#100f0f; --mut:#6f6e69; --line:#d7d3c4; --box:#f2f0e5; --a:#205ea6; --g:#66800b; --r:#af3029; --o:#bc5215; }
   @media (prefers-color-scheme: dark) { :root { --bg:#100f0f; --fg:#cecdc3; --mut:#878580; --line:#343331; --box:#1c1b1a; --a:#4385be; --g:#879a39; --r:#d14d41; --o:#da702c; } }
@@ -70,14 +71,18 @@
   .repolist { display: grid; gap: .5rem; margin: .4rem 0 .6rem; } .repolist button { text-align: left; display: flex; align-items: center; gap: .5rem; } #pick .actgrid { grid-template-columns: 1fr 1fr; } #pick-out { grid-column: 1 / -1; }
   .actgrid .wide { grid-column: 1 / -1; }
   .actgrid button { white-space: nowrap; min-width: 0; }
-  .made { margin-top: 1.4rem; } .made ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+  .brand { display: flex; align-items: center; gap: .7rem; margin: 0 0 .2rem; } .brand img { height: 44px; width: auto; }
+  .made { margin-top: 1.4rem; } .cards { display: grid; gap: .6rem; margin: .5rem 0; }
+  .card { display: flex; gap: .8rem; align-items: center; padding: .6rem .8rem; border: 1.5px solid var(--line); border-radius: 12px; background: var(--box); color: inherit; text-decoration: none; }
+  .card:hover { border-color: var(--g); } .card img { width: 52px; height: 52px; border-radius: 12px; flex: none; }
+  .card b { display: block; } .card span { color: var(--mut); font-size: .88rem; line-height: 1.35; display: block; }
   .store { border: 1.8px dashed var(--g); border-radius: 10px; padding: 8px 10px; margin-top: .8rem; background: var(--bg); } .store h2 { margin-bottom: .2rem; font-size: .92rem; } .store pre { border: 0; padding: .2rem 0; max-height: 12rem; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <main>
-  <h1>git-as-backend</h1>
+  <h1 class="brand"><img src="logo.svg" alt="" width="120" height="44"><span>git-as-backend</span></h1>
   <p class="tagline">Local-first storage in your users' own git repo. No backend to run. This static page is the whole app. <a href="https://github.com/barton-muller/git-as-backend">Source and docs</a>.</p>
   <p id="msg" role="status"></p>
 
@@ -147,11 +152,11 @@
   </section>
   <section class="made">
     <h2>Pages built with it</h2>
-    <ul>
-      <li><a href="https://barton-muller.github.io/find-your-self/">Go Find Yourself</a>: a trip planner that works on a phone with no signal.</li>
-      <li><a href="https://barton-muller.github.io/planhd/">PlanHD</a>: tasks, calendar and inbox in one calm day.</li>
-      <li><a href="https://github.com/barton-muller/fitotrack-githubsync">FitoTrack with git sync</a>: an Android fitness tracker that keeps workouts in your repo.</li>
-    </ul>
+    <div class="cards">
+      <a class="card" href="https://barton-muller.github.io/find-your-self/"><img src="img/gfys.svg" alt=""><div><b>Go Find Yourself</b><span>A trip planner for routes that branch. Works offline.</span></div></a>
+      <a class="card" href="https://barton-muller.github.io/planhd/"><img src="img/planhd.svg" alt=""><div><b>PlanHD</b><span>Tasks, time and inbox in one calm day. Your data in a git repo of your choice.</span></div></a>
+      <a class="card" href="https://github.com/barton-muller/fitotrack-githubsync"><img src="img/fitotrack.png" alt=""><div><b>FitoTrack with git sync</b><span>An Android fitness tracker that keeps workouts and settings in your repo.</span></div></a>
+    </div>
     <p class="mut">All of them keep their data in a repo you own, each in its own folder.</p>
   </section>
 </main>
