@@ -1,8 +1,8 @@
-# pages-storage
+# git-as-backend
 
 <p align="center"><img src="docs/img/demo.gif" width="320" alt="The demo: a list is edited on the device, synced to a remote, and merged with an edit from another device"></p>
 
-**Remote storage for static sites, using each person's own git account.** Your page reads and writes files in a git repo the person owns, on GitHub, GitLab, Codeberg or any Forgejo or Gitea server. No server, no database, no passwords. The data stays with its owner, with history, diffs and revert.
+**Local-first storage in your users' own git repo. No backend to run.** Your page reads and writes files in a git repo the person owns, on GitHub, GitLab, Codeberg or any Forgejo or Gitea server. No server, no database, no passwords. The data stays with its owner, with history, diffs and revert.
 
 It follows the [unhosted](https://unhosted.org/) idea: the app is static and the person's data lives where they choose. [remoteStorage](https://remotestorage.io/) pursued the same goal with a purpose-built protocol. Here the storage is a git host that people already have, which also gives history and files an AI agent can edit.
 
@@ -19,7 +19,7 @@ There are two ways for a person to connect, and the same data calls work with bo
 | Host | GitHub | GitHub, GitLab (subgroups too), Codeberg, Forgejo, Gitea |
 | The person | Presses a button, approves, picks repos | Pastes the repo address and a token |
 | What you run | One small Cloudflare relay (it holds a secret, no data) | Nothing |
-| Code | `createClient()` from `pages-storage/client` | `storeFromUrl()` from `pages-storage/store` |
+| Code | `createClient()` from `git-as-backend/client` | `storeFromUrl()` from `git-as-backend/store` |
 | Merging several devices | `syncFiles()` over a store | `syncFiles()` over a store |
 
 ![How sign-in works: the site, GitHub, the relay and the person's own repo](docs/how-it-works.svg)
@@ -39,7 +39,7 @@ One GitHub App and one relay serve every site you list. All pages under one GitH
 
 **Size limit:** it suits settings, notes, plans and small records, not images, uploads or heavy write traffic: every save is a commit, and `read` and `write` handle files up to about 1 MB each. More in [Limits](docs/GUIDE.md#limits).
 
-**[Try the live demo](https://barton-muller.github.io/pages-storage/).** A small list app that works on the device first and syncs to a git repo. Try it with no account (a pretend remote in your browser, with a button that simulates a second device), sign in with GitHub, connect any host with a token under *Advanced*, or open a public repo read-only. The source is [`docs/index.html`](docs/index.html) and [`docs/app.js`](docs/app.js), about 400 lines on top of `syncFiles()`.
+**[Try the live demo](https://barton-muller.github.io/git-as-backend/).** A small list app that works on the device first and syncs to a git repo. Try it with no account (a pretend remote in your browser, with a button that simulates a second device), sign in with GitHub, connect any host with a token under *Advanced*, or open a public repo read-only. The source is [`docs/index.html`](docs/index.html) and [`docs/app.js`](docs/app.js), about 400 lines on top of `syncFiles()`.
 
 ## How this was built
 
@@ -47,7 +47,7 @@ Most of the code was written by Claude, an AI assistant, from the author's instr
 
 ## Related work
 
-This builds on ideas from others: [unhosted](https://unhosted.org/) and [remoteStorage](https://remotestorage.io/) for user-owned storage from static apps, [StackEdit](https://github.com/benweet/stackedit) and [Decap CMS](https://decapcms.org/) for editing git-hosted files from a browser, and Obsidian's git sync plugins for note vaults. pages-storage aims to be a small reusable library across several git hosts, with sign-in scoped to the repos a person picks.
+This builds on ideas from others: [unhosted](https://unhosted.org/) and [remoteStorage](https://remotestorage.io/) for user-owned storage from static apps, [StackEdit](https://github.com/benweet/stackedit) and [Decap CMS](https://decapcms.org/) for editing git-hosted files from a browser, and Obsidian's git sync plugins for note vaults. git-as-backend aims to be a small reusable library across several git hosts, with sign-in scoped to the repos a person picks.
 
 ## Set up the GitHub sign-in
 
@@ -56,13 +56,13 @@ Only needed for "Sign in with GitHub". For tokens, skip to [Any host, with a tok
 1. **Make a GitHub App.** It gives you a Client ID and a client secret. Takes 5 minutes. Optional: allow *Repository creation*, so your app can create a private repo for a new user with `createRepo()`. [Fields to fill in](docs/GUIDE.md#1-make-a-github-app).
 2. **Deploy the relay.** This button copies the repo into your GitHub account and deploys it to Cloudflare. It asks for the Client ID, the client secret and the list of sites that may use it. Then put the relay's address into the GitHub App's Setup URL as `<relay address>/return`.
 
-   [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/barton-muller/pages-storage)
+   [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/barton-muller/git-as-backend)
 3. **Add it to your app.**
    ```
-   npm install git+https://github.com/barton-muller/pages-storage.git#v0.3.0
+   npm install git+https://github.com/barton-muller/git-as-backend.git#v0.3.0
    ```
    ```js
-   import { createClient } from 'pages-storage/client';
+   import { createClient } from 'git-as-backend/client';
 
    const gh = createClient({ clientId, relay, appSlug, folder: 'my-app' });
    await gh.handleReturn();                          // on every page load
@@ -74,16 +74,16 @@ Only needed for "Sign in with GitHub". For tokens, skip to [Any host, with a tok
    await gh.writeMany(repo.full, { 'a.json': a, 'b.json': b });  // several files in one commit
    const versions = await gh.history(repo.full, 'data.json');     // older versions, to restore
    ```
-   Or copy [`client/ghstore.js`](client/ghstore.js), which has no dependencies. To build without GitHub at all, use `createDemoClient()` from `pages-storage/client/demo`: same calls, files kept in the browser.
+   Or copy [`client/ghstore.js`](client/ghstore.js), which has no dependencies. To build without GitHub at all, use `createDemoClient()` from `git-as-backend/client/demo`: same calls, files kept in the browser.
 
 ## Any host, with a token
 
 ```
-npm install git+https://github.com/barton-muller/pages-storage.git#v0.3.0
+npm install git+https://github.com/barton-muller/git-as-backend.git#v0.3.0
 ```
 ```js
-import { storeFromUrl } from 'pages-storage/store';
-import { syncFiles } from 'pages-storage/merge';
+import { storeFromUrl } from 'git-as-backend/store';
+import { syncFiles } from 'git-as-backend/merge';
 
 // The address as copied for git clone, and a token with write access to that repo.
 // GitHub, GitLab (also group/subgroup/project), Codeberg, Forgejo, Gitea. The branch defaults to the repo's default.

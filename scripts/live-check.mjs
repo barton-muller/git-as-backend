@@ -4,7 +4,7 @@
 //   node scripts/live-check.mjs https://gitlab.com/group/project.git            read only, works on a public repo
 //   node scripts/live-check.mjs https://codeberg.org/you/data.git --token T --write
 //
-// With --write it makes a throwaway branch "pages-storage-live-check" from the default branch, writes, updates, reads back and
+// With --write it makes a throwaway branch "git-as-backend-live-check" from the default branch, writes, updates, reads back and
 // deletes a file there, and runs a conflict. It never touches the default branch. Delete the branch afterwards if you like.
 import assert from 'node:assert/strict';
 import { storeFromUrl } from '../client/hosts/index.js';
@@ -27,7 +27,7 @@ for (const [path, id] of Object.entries(snap.files).slice(0, 3)) {
 }
 if (write) {
   assert.ok(token, '--write needs --token');
-  const branch = 'pages-storage-live-check';
+  const branch = 'git-as-backend-live-check';
   const store = await storeFromUrl(url, { token, branch });
   ok(`ensureBranch: ${(await store.ensureBranch()) ? 'created' : 'existed'}`);
   let s = await store.fetch();

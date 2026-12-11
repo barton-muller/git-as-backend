@@ -1,6 +1,6 @@
 # Guide
 
-This guide explains what pages-storage is for, how it works, and every setting you fill in. For the short version, see the [README](../README.md).
+This guide explains what git-as-backend is for, how it works, and every setting you fill in. For the short version, see the [README](../README.md).
 
 - [What problem this solves](#what-problem-this-solves)
 - [How it works](#how-it-works)
@@ -21,7 +21,7 @@ A static site, such as one on GitHub Pages, has no backend. The usual ways to ke
 - **Your own backend** needs hosting, a database, accounts, and a privacy policy. You carry the risk of holding other people's data.
 - **A hosted backend service** needs its own sign-up for you and for your users, and locks the data in.
 
-pages-storage uses something every developer, and a growing number of other people, already has: an account on a git host such as GitHub, GitLab or Codeberg. The data goes in a repo the person owns. You never hold it, and neither does the relay.
+git-as-backend uses something every developer, and a growing number of other people, already has: an account on a git host such as GitHub, GitLab or Codeberg. The data goes in a repo the person owns. You never hold it, and neither does the relay.
 
 What you get:
 - **No server and no database to run.** The relay is a function of about 110 lines on Cloudflare's free tier. It holds one secret and no data.
@@ -91,7 +91,7 @@ Create it. On the app's page copy the **Client ID**, which is public, and genera
 
 ### 2. Deploy the relay
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/barton-muller/pages-storage)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/barton-muller/git-as-backend)
 
 The button copies this repo into your GitHub account, deploys it with Cloudflare's Workers Builds, and shows a form for the settings:
 
@@ -129,10 +129,10 @@ curl -X POST <relay address>/token -H 'Origin: https://you.github.io' -H 'Conten
 Three values go into the app, and all are public: the Client ID, the relay address and the app slug.
 
 ```
-npm install git+https://github.com/barton-muller/pages-storage.git#v0.2.0
+npm install git+https://github.com/barton-muller/git-as-backend.git#v0.2.0
 ```
 ```js
-import { createClient, Conflict } from 'pages-storage/client';
+import { createClient, Conflict } from 'git-as-backend/client';
 
 const gh = createClient({
   clientId: 'Iv…',
@@ -179,7 +179,7 @@ Options of `createClient`:
 
 **No build step:** copy [`client/ghstore.js`](../client/ghstore.js). It has no dependencies. TypeScript types are in `ghstore.d.ts`.
 
-**Build or test without GitHub:** `createDemoClient()` from `pages-storage/client/demo` has the same calls and keeps files in `localStorage`. Swap it for `createClient()` when you go live. Pass `seed: { 'hello.txt': 'Hi' }` to start with some files, and call `reset()` to restore them. The older file-browser example used this; the current [demo page](index.html) uses an in-browser fake remote instead, to show a sync.
+**Build or test without GitHub:** `createDemoClient()` from `git-as-backend/client/demo` has the same calls and keeps files in `localStorage`. Swap it for `createClient()` when you go live. Pass `seed: { 'hello.txt': 'Hi' }` to start with some files, and call `reset()` to restore them. The older file-browser example used this; the current [demo page](index.html) uses an in-browser fake remote instead, to show a sync.
 
 **Merging is your job.** The storage layer tells you the file changed. When two devices edit one file, read again, merge your changes into the new version, and write again. Keeping each record separate, with an `updatedAt`, and taking the newest per record works well. Go Find Yourself does this.
 
@@ -199,11 +199,11 @@ Options of `createClient`:
 
 ## Merging and other git hosts
 
-Two devices that write to the same repo need a rule for what happens when both changed something. `pages-storage/merge` has the rules and `pages-storage/store` has the stores they run on. Neither needs the relay.
+Two devices that write to the same repo need a rule for what happens when both changed something. `git-as-backend/merge` has the rules and `git-as-backend/store` has the stores they run on. Neither needs the relay.
 
 ```js
-import { syncFiles, merge3Keys, mergeRecords } from 'pages-storage/merge';
-import { githubStore, storeFromUrl } from 'pages-storage/store';
+import { syncFiles, merge3Keys, mergeRecords } from 'git-as-backend/merge';
+import { githubStore, storeFromUrl } from 'git-as-backend/store';
 
 const store = await githubStore(gh, repo);                             // after sign-in with the relay
 // or, with no sign-in and no relay, from the address of any repo and a token (GitHub, GitLab, Codeberg, Forgejo, Gitea):

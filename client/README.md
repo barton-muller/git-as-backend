@@ -32,10 +32,10 @@ The sign-in is kept in `localStorage` under `<name>:auth` (`name` defaults to `g
 ## Use as a dependency
 
 ```
-npm install github:barton-muller/pages-storage#<commit>
+npm install github:barton-muller/git-as-backend#<commit>
 ```
 ```js
-import { createClient, Conflict } from 'pages-storage/client';
+import { createClient, Conflict } from 'git-as-backend/client';
 ```
 Types are in `client/ghstore.d.ts`.
 

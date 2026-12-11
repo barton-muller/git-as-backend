@@ -1,6 +1,6 @@
 # Git hosts
 
-How pages-storage talks to GitHub, GitLab, Forgejo, Gitea and Codeberg, and how to add another host without breaking the others.
+How git-as-backend talks to GitHub, GitLab, Forgejo, Gitea and Codeberg, and how to add another host without breaking the others.
 
 ## The layers
 
@@ -72,7 +72,7 @@ node scripts/live-check.mjs https://gitlab.com/group/project.git                
 node scripts/live-check.mjs https://codeberg.org/you/data.git --token T --write        also writes on a throwaway branch
 ```
 
-`--write` makes the branch `pages-storage-live-check` from the default branch, creates, updates and deletes a file there, and checks that a stale commit is a `Conflict`. It never touches the default branch. Run it after changing an adapter, and when a host announces API changes.
+`--write` makes the branch `git-as-backend-live-check` from the default branch, creates, updates and deletes a file there, and checks that a stale commit is a `Conflict`. It never touches the default branch. Run it after changing an adapter, and when a host announces API changes.
 
 **What has been checked against the real hosts** (read side, public repos): GitLab, including a nested group path, and Codeberg. GitHub has not been run live from here. The write side is checked against the fakes only, until someone runs `--write` with a token. The message GitLab sends when a file changed since `last_commit_id` is matched by wording (`changed since`, `already exists`, `doesn't exist`); if GitLab words it differently, the commit fails with its own message instead of a `Conflict`, which is loud and safe, and the fix is one line in `hosts/gitlab.js`.
 

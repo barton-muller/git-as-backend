@@ -1,5 +1,5 @@
 {
-  "name": "pages-storage",
+  "name": "git-as-backend",
   "version": "0.3.0",
   "type": "module",
   "description": "Let a static site store its data in the visitor's own git repo: GitHub, GitLab, Codeberg, Forgejo, Gitea. No backend of your own.",
@@ -16,7 +16,7 @@
   "cloudflare": {
     "bindings": {
       "GITHUB_CLIENT_ID": {
-        "description": "The **Client ID** from your GitHub App's settings page. It starts with `Iv`. [Make the app first](https://github.com/barton-muller/pages-storage#1-make-a-github-app)."
+        "description": "The **Client ID** from your GitHub App's settings page. It starts with `Iv`. [Make the app first](https://github.com/barton-muller/git-as-backend#1-make-a-github-app)."
       },
       "GITHUB_CLIENT_SECRET": {
         "description": "A **client secret** generated on the same GitHub App page. It is shown once. Never put it in a repo or a website."
@@ -87,10 +87,10 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/barton-muller/pages-storage.git"
+    "url": "git+https://github.com/barton-muller/git-as-backend.git"
   },
-  "homepage": "https://barton-muller.github.io/pages-storage/",
+  "homepage": "https://barton-muller.github.io/git-as-backend/",
   "bugs": {
-    "url": "https://github.com/barton-muller/pages-storage/issues"
+    "url": "https://github.com/barton-muller/git-as-backend/issues"
   }
 }

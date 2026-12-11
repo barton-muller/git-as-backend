@@ -9,8 +9,8 @@ const CONFIG = {
   appSlug: 'pages-storage-bm',
 };
 
-const NAME = 'pages-storage-demo';
-const FOLDER = 'pages-storage-demo';
+const NAME = 'git-as-backend-demo';
+const FOLDER = 'git-as-backend-demo';
 const FILE = 'list.json';
 const $ = (id) => document.getElementById(id);
 const store = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* storage blocked */ } };
@@ -269,7 +269,7 @@ $('repo').onchange = async () => { store(K.repo, $('repo').value); base = null; 
 $('mkrepo').onclick = async () => {
   $('mkrepo').disabled = true; say('Creating a private repo…');
   try {
-    const made = await gh.createRepo('pages-storage-demo', { description: 'Throwaway repo for the pages-storage demo' });
+    const made = await gh.createRepo('git-as-backend-demo', { description: 'Throwaway repo for the git-as-backend demo' });
     const repos = await fillRepos();
     if (!repos.some((r) => r.full === made.full)) return say(`Created ${made.full}, but the app cannot see it yet. Use "Choose other repos" and add it.`);
     $('repo').value = made.full; await $('repo').onchange(); say(`Created ${made.full}.`);
