@@ -14,7 +14,9 @@ export interface AuthOptions {
 }
 export interface Auth {
   providers: ProviderId[];
-  client(id: ProviderId): unknown;
+  /** The per-host client: token(), signedIn(), and on GitHub history(), read(), writeMany(). */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  client(id: ProviderId): any;
   handleReturn(): Promise<ProviderId | null>;
   active(): Promise<ProviderId | null>;
   signIn(id: ProviderId): Promise<void>;
