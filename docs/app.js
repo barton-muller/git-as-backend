@@ -12,7 +12,7 @@ const CONFIG = {
 
 // GitLab and Codeberg sign-in need no relay. Register a public (not confidential) OAuth app on each host and put its Application ID here.
 // Redirect addresses to register: the home page below (it forwards back here) and http://127.0.0.1:4173/ for local tests.
-const OAUTH = { gitlab: { clientId: 'ffcb956a1702528e0e6c21af6a4d744822ad3d4ff91677bb9919436dec61a263' }, codeberg: { clientId: '' } };
+const OAUTH = { gitlab: { clientId: 'ffcb956a1702528e0e6c21af6a4d744822ad3d4ff91677bb9919436dec61a263' }, codeberg: { clientId: '9eaa1081-32a6-4969-8ffd-c4e69daa65e2' } };
 const HOME = 'https://barton-muller.github.io/';
 
 const NAME = 'git-as-backend-demo';
