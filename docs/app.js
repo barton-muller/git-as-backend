@@ -373,6 +373,12 @@ More: https://github.com/barton-muller/git-as-backend#readme
 };
 $('clear').onclick = () => { if (!confirm('Remove the list from this device?')) return; items = {}; base = null; store(K.base, null); dirty = false; persist(); render(); say('Cleared on this device.'); };
 
+// keep in step without a button: on return, focus, reconnect, on leaving, and every 30 s while open (also retries after an error)
+const autoSync = () => { if (writable() && !syncing) sync(); };
+document.addEventListener('visibilitychange', autoSync);
+addEventListener('focus', autoSync); addEventListener('online', autoSync);
+setInterval(() => document.visibilityState === 'visible' && autoSync(), 30000);
+
 // ---------- start ----------
 if (!auth.providers.includes('github')) $('cfg-note').hidden = false;
 try { if (await auth.handleReturn()) { mode = 'account'; store(K.mode, 'account'); } } catch (e) { say(e.message, true); }
