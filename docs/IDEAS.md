@@ -81,8 +81,8 @@ Polar Steps, Strava or a blog for chosen people. Reading only. (FitoTrack is a m
 **4c. Public repo, encrypted files, key in the link.** The content is encrypted in the browser. The key travels in the URL fragment (`#...`), which is never sent to a server. Reading needs no account and no host.
 - Trust: none. Nobody but the people with the link can read.
 - Ease: the friend opens a link. Works on any host.
-- Privacy: file names, sizes and commit times are visible. Ciphertext stays public forever, so anyone who gets the key later can read old posts, and a leaked key cannot be undone. Removing a friend means a new key for new posts, and the old ones remain readable to them.
-- Costs: the viewer polls, it is a snapshot not a live view, and clients need the decrypting code.
+- Privacy: file names, sizes and commit times are visible. The ciphertext of every commit stays public, so anyone who has the key can read everything ever posted, including posts from before they were given the key, and a leaked key cannot be undone. Removing a friend means a new key and re-encrypting the current files with it, so they cannot read anything new. They keep the old key and the old commits, so they can still read what they could read before. Nothing takes that back.
+- Costs: updates arrive only when the viewer polls (and any cache in front of the file adds delay), and clients need the decrypting code.
 
 **4d. Public or private repo, fine-grained read-only token per friend.** The owner makes a token in the host's web UI (GitHub's fine-grained tokens, unverified that no API can create them) and sends it. The friend pastes it into the app's token form. This works with the library today.
 - Trust: the friend must keep the token. One token per friend means revoking one.
@@ -97,7 +97,7 @@ Polar Steps, Strava or a blog for chosen people. Reading only. (FitoTrack is a m
 
 **4f. Read proxy or short-lived tokens. [server]** See D2 and D3. It gives live read access that the owner can revoke for everyone at once, at the cost of a server and trust in its operator.
 
-Likely best default: 4c for a snapshot or a blog, 4d for a few technical friends, D3 on the owner's own Worker for live revocable access.
+Likely best default: 4c for a blog or a feed that can be a minute behind, 4d for a few technical friends, D3 on the owner's own Worker for live revocable access.
 
 ### 5. Interaction on friends-only content
 
@@ -135,9 +135,9 @@ All of these add something to run. Each one holds a credential or validates writ
 
 ## Facts that decide the choice
 
-- Personal GitHub repos have no read-only collaborator role. Read-only needs an organisation, a public repo, or an encrypted snapshot.
+- Personal GitHub repos have no read-only collaborator role. Read-only needs an organisation, a public repo, or an encrypted public file.
 - A server that holds a key means trusting its operator.
-- Encrypted public files are the only option that trusts no one. The costs are polling, no live view, and visible commit times.
+- Encrypted public files are the only option that trusts no one. The costs are polling delay, visible commit times, and that nothing can be taken back once a key is shared.
 - A job that acts on issues trusts the host and needs a host that can run jobs on issue events.
 - Unauthenticated GitHub API access is about 60 requests an hour per IP.
 
@@ -154,7 +154,7 @@ All of these add something to run. Each one holds a credential or validates writ
 
 1. Multiple connections in the apps (personal plus group repo).
 2. A read-only state when a write comes back 403, so a reader sees "view only" rather than a failed sync.
-3. The encrypted snapshot link (4c with one key).
+3. The encrypted read-only link (4c with one key).
 
 ## Unverified
 
