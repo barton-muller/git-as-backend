@@ -50,6 +50,7 @@ const persist = () => { store(K.list, serialise(items)); store(`${NAME}:dirty`, 
 const touch = () => { version++; dirty = true; persist(); render(); schedule(); };
 
 // ---------- connection ----------
+let waiting = ''; // a message while a slow step runs, shown in the cloud box
 let mode = load(K.mode) || 'local';           // local | demo | account | token | public
 let remote = null;                            // the store of the current mode, or null
 let remoteText = null;                        // list.json as the repo holds it, for the box at the bottom
@@ -210,15 +211,16 @@ function render() {
   const direct = mode === 'account' && provider !== 'github';
   $('box-auth').classList.toggle('on', mode === 'account'); $('box-auth').classList.toggle('off', mode !== 'account');
   $('box-relay').classList.toggle('on', gh); $('box-relay').classList.toggle('off', !gh);
-  $('auth-note').textContent = mode === 'account' ? `Signed in through ${NAMES[provider]}.` : mode === 'token' ? 'Not used: you pasted a token.' : 'Not used yet.';
+  $('auth-note').textContent = waiting ? waiting : mode === 'account' ? `Signed in through ${NAMES[provider]}.` : mode === 'token' ? 'Not used: you pasted a token.' : 'Not used yet.';
   $('relay-note').textContent = gh ? 'Swapped the code for a token. Renews it every 8 hours.' : direct ? 'Not used: the page swaps the code itself.' : 'Only for GitHub sign-in.';
 
   // the repo box
   const connected = mode === 'demo' || mode === 'account' || mode === 'token';
-  $('cloud-out').hidden = mode !== 'local';
-  $('cloud-in').hidden = !connected;
+  $('cloud-wait').hidden = !waiting; $('wait-text').textContent = waiting;
+  $('cloud-out').hidden = mode !== 'local' || !!waiting;
+  $('cloud-in').hidden = !connected || !!waiting;
   $('viewer').hidden = mode !== 'public';
-  $('cloud-sub').textContent = connected ? label() || '' : mode === 'public' ? `${label()} (read-only)` : 'not connected';
+  $('cloud-sub').textContent = connected ? label() || (mode === 'account' ? 'choose a repo' : '') : mode === 'public' ? `${label()} (read-only)` : 'not connected';
   $('conn-repo').textContent = label() || 'no repo yet';
   $('conn-who').textContent = { demo: 'Kept in this browser, no account needed', account: loginName ? `Signed in as ${loginName}` : `Signed in with ${NAMES[provider] ?? 'your account'}`, token: 'Connected with an access token' }[mode] ?? '';
   $('sync').hidden = !writable(); $('copyai').hidden = !writable() || !remote;
@@ -235,8 +237,8 @@ function render() {
   const pre = $('raw-text');
   const real = mode === 'public' ? shown?.text : remoteText;
   $('json-name').textContent = mode === 'public' ? shown?.path ?? 'a file in the repo' : `${FOLDER}/${FILE}`;
-  $('json-sub').textContent = mode === 'public' ? '' : connected ? `in ${label()}` : 'not stored yet, this is what would be';
-  pre.textContent = real ?? (mode === 'public' ? 'Pick a file above.' : connected ? '(the file is not in the repo yet)' : serialise(items));
+  $('json-sub').textContent = mode === 'public' ? '' : connected ? (label() ? `in ${label()}` : 'waiting for you to choose a repo') : 'not stored yet, this is what would be';
+  pre.textContent = real ?? (mode === 'public' ? 'Pick a file above.' : connected ? (mode === 'account' && !repoInfo ? '(choose a repo above and this is where the list will be saved)' : '(the file is not in the repo yet)') : serialise(items));
   pre.classList.toggle('dim', real == null && mode !== 'public');
 }
 
@@ -324,7 +326,7 @@ $('choose').onclick = async () => {
 };
 $('pick-out').onclick = leave;
 $('mkrepo').onclick = async () => {
-  $('mkrepo').disabled = true; say('Setting up your app-data repo…');
+  $('mkrepo').disabled = true; say(''); waiting = 'Setting up your app-data repo…'; render();
   try {
     const had = (await fillRepos()).find((r) => r.full.split('/').pop() === 'app-data');
     const made = had ?? await auth.createRepo('app-data', { description: 'Data for apps built on git-as-backend' });
@@ -332,7 +334,7 @@ $('mkrepo').onclick = async () => {
     const want = repos.find((r) => r.id === made.id) ?? (provider === 'github' ? null : made); // elsewhere a new repo can be missing from the list for a moment
     if (!want) return say(`Created ${made.full}, but the app cannot see it yet. ${provider === 'github' ? 'Use "Add existing" and add it.' : 'Reload the list in a moment.'}`);
     await pickRepo(want); say(had ? `Using ${made.full}.` : `Created ${made.full}.`);
-  } catch (e) { fail(e); } finally { $('mkrepo').disabled = false; }
+  } catch (e) { fail(e); } finally { $('mkrepo').disabled = false; waiting = ''; render(); }
 };
 $('install').onclick = () => { location.href = auth.installUrl(); };
 $('other').onclick = async () => {
@@ -386,11 +388,12 @@ setInterval(() => document.visibilityState === 'visible' && autoSync(), 30000);
 
 // ---------- start ----------
 if (!auth.providers.includes('github')) $('cfg-note').hidden = false;
-if (/[?&](code|error)=/.test(location.search)) say('Signing in…');
+if (/[?&](code|error)=/.test(location.search)) { waiting = 'Signing in…'; render(); }
 try { if (await auth.handleReturn()) { mode = 'account'; store(K.mode, 'account'); } } catch (e) { say(e.message, true); }
+if (waiting && mode === 'account') { waiting = 'Signed in. Loading your repos…'; render(); }
 await connect();
-if (mode === 'account' && !remote) say('Signed in. Loading your repos…');
 if (mode === 'account') loginName = (await auth.login().catch(() => '')) || '';
+waiting = '';
 render();
 if (mode === 'public' && remote) showPublic();
 else if (mode === 'account' && !remote) say(publicError || 'Signed in. Set up a private app-data repo, or pick one you have.', !!publicError);
