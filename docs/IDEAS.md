@@ -25,7 +25,7 @@ A public repo that anyone can read, with no sign-in. It works on every host and 
 Letterbox, map reviews, Q and A: strangers add to something public.
 
 <details>
-<summary><b>Issues as an inbox, with a CI job</b>: no server</summary>
+<summary><b>Issues as an inbox, with a CI job</b>: trades ease</summary>
 
 A visitor signs in on the repo's host and opens an issue (or a pull request). A job in that repo checks it, adds it to a JSON file, and closes the issue. I can block an account or change the rules by editing the workflow.
 
@@ -36,7 +36,7 @@ A visitor signs in on the repo's host and opens an issue (or a pull request). A 
 </details>
 
 <details>
-<summary><b>Comments in the commenter's own repo</b>: no server</summary>
+<summary><b>Comments in the commenter's own repo</b>: trades ease</summary>
 
 A comment lives in the commenter's own public repo. A registry lists them, and a scheduled job builds one index so a page doesn't fetch many repos.
 
@@ -44,7 +44,7 @@ A comment lives in the commenter's own public repo. A registry lists them, and a
 </details>
 
 <details>
-<summary><b>A small Worker that checks and writes</b>: adds a server</summary>
+<summary><b>A small Worker that checks and writes</b>: adds a server, trades trust</summary>
 
 A Worker holds a write token, checks each request against rules, then commits. It works across hosts and allows anonymous writes.
 
@@ -57,7 +57,7 @@ A Worker holds a write token, checks each request against rules, then commits. I
 A shared to-do list, a trip plan, a household budget. Git is built for this.
 
 <details>
-<summary><b>Add people to a repo</b></summary>
+<summary><b>Add people to a repo</b>: trades trust and privacy</summary>
 
 The app opens the group's repo as a second connection. Everyone signs in on the same host.
 
@@ -67,7 +67,7 @@ The app opens the group's repo as a second connection. Everyone signs in on the 
 </details>
 
 <details>
-<summary><b>An organisation or group with roles</b></summary>
+<summary><b>An organisation or group with roles</b>: trades ease</summary>
 
 Viewers get read access, editors get write. This is the way to get true read-only for named people. Someone has to set up and run the organisation, so it suits clubs more than two friends.
 </details>
@@ -77,7 +77,7 @@ Viewers get read access, editors get write. This is the way to get true read-onl
 A Polar Steps or Strava style feed, or a blog, for chosen people. They read, they don't write. (A follower feed would suit FitoTrack, which is a modified app and doesn't use this package.)
 
 <details>
-<summary><b>Encrypted files in a public repo, key in the link</b>: no server</summary>
+<summary><b>Encrypted files in a public repo, key in the link</b>: trades privacy</summary>
 
 The app encrypts the content in the browser. The key sits in the URL fragment (after `#`), which a browser never sends to a server. A friend opens a link; no account or host is needed.
 
@@ -87,25 +87,25 @@ The app encrypts the content in the browser. The key sits in the URL fragment (a
 </details>
 
 <details>
-<summary><b>One key per friend</b>: no server</summary>
+<summary><b>One key per friend</b>: trades ease</summary>
 
 Each post's key is wrapped for every friend's public key, exchanged by link or QR code. I can stop wrapping new posts for one person without changing anyone else's link. It takes more steps for friends, and the number of wrapped keys shows how many people follow.
 </details>
 
 <details>
-<summary><b>A read-only token per friend</b>: no server</summary>
+<summary><b>A read-only token per friend</b>: trades ease</summary>
 
 I create a read-only token on the host and send it to a friend, who pastes it into the app's token form. This works with the library today. Revoking one friend is deleting one token. It's technical for both sides, and a token gives read access to the whole repo.
 </details>
 
 <details>
-<summary><b>A private repo in an organisation, friends with the read role</b></summary>
+<summary><b>A private repo in an organisation, friends with the read role</b>: trades ease</summary>
 
 True read-only on the host's own permissions. Needs an organisation and an invite per friend on the same host. Friends see the whole repo and its history.
 </details>
 
 <details>
-<summary><b>A Worker that hands out read access</b>: adds a server</summary>
+<summary><b>A Worker that hands out read access</b>: adds a server, trades trust</summary>
 
 A Worker mints short-lived read-only tokens, or proxies reads, for anyone holding a share link. I can cut everyone off at once by deleting one entry. A variant keeps the credential encrypted with a secret that lives only in the share link, so the operator can't read it at rest, though it could change its code to read later requests. Running my own Worker removes that trust and adds a deployment.
 
@@ -117,31 +117,27 @@ A Worker mints short-lived read-only tokens, or proxies reads, for anyone holdin
 Likes and comments on a private feed. This is the hardest case: many people each making small writes, each needing a permission check.
 
 <details>
-<summary><b>Reactions in each friend's own repo</b>: no server</summary>
+<summary><b>Reactions in each friend's own repo</b>: trades ease</summary>
 
 A friend's app writes reactions into their own repo and shares read access with me. My app merges them into my repo, which the others read. Reactions appear only when my app runs, and every friend has to give me read access.
 </details>
 
 <details>
-<summary><b>Issues on the private repo, with a CI job</b>: no server</summary>
+<summary><b>Issues on the private repo, with a CI job</b>: trades ease</summary>
 
 Friends join with a role that can open issues but not push. The same job as in section 2 folds them in. Comments are visible to everyone with access, and it needs the organisation setup from section 4.
 </details>
 
 <details>
-<summary><b>Encrypted comments as public issues</b>: no server</summary>
+<summary><b>Encrypted comments as public issues</b>: trades privacy</summary>
 
 The comment is encrypted with the group key, so the job can only limit size and rate, and each client drops bad items after decrypting. Author, time and size stay public.
 </details>
 
 <details>
-<summary><b>A Worker on the owner's account</b>: adds a server</summary>
+<summary><b>A Worker on the owner's account</b>: adds a server, trades trust</summary>
 
 It checks an allow list, validates each like or comment, and writes it. The cleanest user experience here. The cost is a deployment per owner, and the Worker's operator sees what passes through.
 </details>
 
-For a handful of friends I'd start with the no-server options and accept the delay. For a feed that should feel live, a small Worker is probably the right trade, and I'd rather say so than bend git into something it isn't good at.
-
-## What I'd build first
-
-If I build any of this: several connections in one app (personal plus group repo), a view-only state when a write is refused, and the encrypted link from section 4.
+Interaction between friends is the most challenging scenario, and it probably justifies a small, transparent, secure Worker that has to sit on a host you trust. For most small apps it could run for free. It can also be combined with the encrypted-repo approach from section 4, so the Worker handles who may write while the content stays encrypted.
