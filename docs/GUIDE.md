@@ -252,7 +252,12 @@ The stores share one implementation of everything that has to behave the same, a
 
 ## Limits
 
-- File size. `syncFiles` and `writeMany` use the git data APIs (blobs, trees and commits on GitHub; the commits API on GitLab; the batch contents API on Forgejo and Codeberg), not the Contents API, so GitHub's 1 MB Contents limit does not apply. Only the older single-file `read` and `write` use it. Each host has its own limits on request and file size (GitHub documents blobs up to 100 MB), and I have not tested large files on any of them. Keep data as a few JSON or text files, and expect problems well before the host's limit.
+- File size. `syncFiles` and `writeMany` use the git data APIs (blobs, trees and commits on GitHub; the commits API on GitLab; the batch contents API on Forgejo and Codeberg), not the Contents API, so GitHub's 1 MB Contents limit does not apply. Only the older single-file `read` and `write` use it. What the hosts document, as far as I could find:
+  - GitHub: the blobs API supports blobs up to 100 MB ([docs](https://docs.github.com/en/rest/git/blobs)).
+  - GitLab.com: 100 MiB per file on the Free tier ([docs](https://docs.gitlab.com/user/free_push_limit/)). Nothing found on a limit for the commits API itself, and files added through the API are limited by the attachment size, 100 MB by default.
+  - Codeberg: a default storage quota of 750 MiB per user or organisation for git repositories ([blog](https://blog.codeberg.org/new-storage-limits-on-codeberg-what-you-need-to-know.html)). Forgejo has a configurable per-file upload limit (50 MB in the config I found, not confirmed for Codeberg or for the API). Nothing documented for the batch contents endpoint.
+
+  I have not tested large files on any host. Each commit sends whole changed files base64-encoded in one JSON request and the sync holds them in memory, so keep data as a few JSON or text files, and expect problems well before these limits.
 - One request per file. No transactions across files.
 - 5,000 requests an hour per user. Plenty for one person, and conditional reads (`etag`) cost nothing.
 - Reads can lag a few seconds behind a write because of GitHub's caching.

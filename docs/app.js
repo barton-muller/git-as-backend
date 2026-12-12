@@ -280,7 +280,7 @@ const signin = createSignIn({
 });
 $('signin-host').append(signin.el);
 const demoBtn = el('button', { type: 'button', className: 'gab-btn', id: 'demo' }, 'Try it with a pretend cloud');
-demoBtn.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1.6 2.4" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 8.6 4.8 4.8 0 0 1 17 18z"/></svg>');
+demoBtn.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" width="20" height="20" style="fill:none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1.6 2.4" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 8.6 4.8 4.8 0 0 1 17 18z"/></svg>');
 signin.el.querySelector('.gab-tok').before(demoBtn);
 
 $('demo').onclick = async () => {
@@ -329,7 +329,7 @@ $('mkrepo').onclick = async () => {
     const had = (await fillRepos()).find((r) => r.full.split('/').pop() === 'app-data');
     const made = had ?? await auth.createRepo('app-data', { description: 'Data for apps built on git-as-backend' });
     const repos = had ? repoList : await fillRepos();
-    const want = repos.find((r) => r.id === made.id);
+    const want = repos.find((r) => r.id === made.id) ?? (provider === 'github' ? null : made); // elsewhere a new repo can be missing from the list for a moment
     if (!want) return say(`Created ${made.full}, but the app cannot see it yet. ${provider === 'github' ? 'Use "Add existing" and add it.' : 'Reload the list in a moment.'}`);
     await pickRepo(want); say(had ? `Using ${made.full}.` : `Created ${made.full}.`);
   } catch (e) { fail(e); } finally { $('mkrepo').disabled = false; }
@@ -386,8 +386,10 @@ setInterval(() => document.visibilityState === 'visible' && autoSync(), 30000);
 
 // ---------- start ----------
 if (!auth.providers.includes('github')) $('cfg-note').hidden = false;
+if (/[?&](code|error)=/.test(location.search)) say('Signing in…');
 try { if (await auth.handleReturn()) { mode = 'account'; store(K.mode, 'account'); } } catch (e) { say(e.message, true); }
 await connect();
+if (mode === 'account' && !remote) say('Signed in. Loading your repos…');
 if (mode === 'account') loginName = (await auth.login().catch(() => '')) || '';
 render();
 if (mode === 'public' && remote) showPublic();
