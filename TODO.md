@@ -27,7 +27,6 @@
 - [ ] Consider a longer preflight cache by sending fewer custom headers (hosts decide this).
 
 ## Apps
-- [ ] Go Find Yourself and PlanHD: check the repo-choice screen after sign-in is as clear as the demo's now is ("Next: choose a repo", a Select affordance on each repo).
 
 ## Docs
 - [ ] README "How this was built" now says basic flows were tried by hand; update as you test more.
