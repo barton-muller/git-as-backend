@@ -200,6 +200,26 @@ const repos = await auth.repos();                           // [{ id, full, bran
 const store = await auth.store(repos[0].id, { folder: 'my-app' });   // then syncFiles(store, ...) as usual
 ```
 
+### The whole connect step in one call
+
+`createConnect()` (`git-as-backend/connect-ui`) is the screen an app shows before it has a repo, from one source for every app: it checks the sign-in, shows the buttons, then lists the person's repos with a Select button each, Add existing (GitHub), New (creates `app-data`, or reuses it) and Sign out, with a spinner for every slow step. You only say what to do with the chosen repo.
+
+```js
+import { createConnect } from 'git-as-backend/connect-ui';
+
+const panel = createConnect({
+  auth,
+  onChoose: (repo, { created, existing, via }) => saveAndSync(repo),   // repo: { id, full, branch, provider }
+  onToken: ({ url, token, branch }) => useToken(url, token, branch),
+  onSignOut: () => {},
+});
+container.append(panel.el);
+panel.refresh();                    // after a sign-in returns
+panel.wait('Signing in…');          // a spinner message while you finish a sign-in the address carries; panel.wait('') clears it
+```
+
+In React, mount it into a ref in an effect, as for `createSignIn`.
+
 A host with no client ID gets no button. The block takes its colours from `--gab-*` CSS variables (`--gab-btn-bg`, `--gab-btn-ink`, `--gab-line`, `--gab-ink`, `--gab-mute`, `--gab-field`, `--gab-accent`, `--gab-error`, `--gab-radius`), so it can match your app.
 
 The steps to register the apps on GitHub, GitLab and Codeberg, and to create access tokens, are in [Registering sign-in apps and creating tokens](OAUTH-APPS.md).

@@ -1,6 +1,7 @@
 import { Conflict } from './ghstore.js';
 import { createAuth } from './auth.js';
-import { createSignIn, NAMES } from './signin-ui.js';
+import { NAMES } from './signin-ui.js';
+import { createConnect } from './connect-ui.js';
 import { memoryStore, parseRepoUrl, storeFromUrl } from './store.js';
 import { mergeRecords, syncFiles } from './merge.js';
 
@@ -50,7 +51,6 @@ const persist = () => { store(K.list, serialise(items)); store(`${NAME}:dirty`, 
 const touch = () => { version++; dirty = true; persist(); render(); schedule(); };
 
 // ---------- connection ----------
-let waiting = ''; // a message while a slow step runs, shown in the cloud box
 let mode = load(K.mode) || 'local';           // local | demo | account | token | public
 let remote = null;                            // the store of the current mode, or null
 let remoteText = null;                        // list.json as the repo holds it, for the box at the bottom
@@ -80,7 +80,7 @@ async function connect() {
       if (!provider) { mode = 'local'; store(K.mode, null); return; }
       const saved = json(K.repoInfo, null);
       if (saved && saved.id === load(K.repo)) repoInfo = saved;
-      else { repoInfo = null; saveRepo(); await fillRepos(); }
+      else { repoInfo = null; saveRepo(); }
       if (repoInfo) remote = await auth.store(repoInfo.id, { folder: FOLDER, branch: repoInfo.branch });
     } else if (mode === 'token') {
       const c = JSON.parse(sessionStorage.getItem(TOKEN) || 'null');
@@ -98,19 +98,7 @@ async function connect() {
 }
 
 let repoInfo = null;                          // { id, full, branch } of the chosen repo, kept so a reload needs no listing
-let repoList = [];
 const saveRepo = () => { store(K.repo, repoInfo?.id ?? null); store(K.repoInfo, repoInfo ? JSON.stringify(repoInfo) : null); };
-async function fillRepos() {
-  repoList = await auth.repos();
-  renderRepoList();
-  return repoList;
-}
-const folderIcon = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'i'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'); s.append(p); return s; };
-const selectChip = () => { const c = el('span', { className: 'sel' }, 'Select'); c.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'); return c; };
-function renderRepoList() {
-  $('repo-list').replaceChildren(...repoList.map((r) => { const b = el('button', { type: 'button' }, folderIcon(), r.full, selectChip()); b.onclick = () => pickRepo(r); return b; }),
-    ...(repoList.length ? [] : [el('p', { className: 'mut', textContent: 'No repos yet. Press New.' })]));
-}
 
 const writable = () => remote && mode !== 'public';
 const tail = (u) => (u || '').replace(/^https?:\/\/|\.git$/g, '');
@@ -212,25 +200,22 @@ function render() {
   const direct = mode === 'account' && provider !== 'github';
   $('box-auth').classList.toggle('on', mode === 'account'); $('box-auth').classList.toggle('off', mode !== 'account');
   $('box-relay').classList.toggle('on', gh); $('box-relay').classList.toggle('off', !gh);
-  $('auth-note').textContent = waiting ? waiting : mode === 'account' ? `Signed in through ${NAMES[provider]}.` : mode === 'token' ? 'Not used: you pasted a token.' : 'Not used yet.';
+  $('auth-note').textContent = mode === 'account' ? `Signed in through ${NAMES[provider]}.` : mode === 'token' ? 'Not used: you pasted a token.' : 'Not used yet.';
   $('relay-note').textContent = gh ? 'Swapped the code for a token. Renews it every 8 hours.' : direct ? 'Not used: the page swaps the code itself.' : 'Only for GitHub sign-in.';
 
   // the repo box
   const connected = mode === 'demo' || mode === 'account' || mode === 'token';
-  $('cloud-wait').hidden = !waiting; $('wait-text').textContent = waiting;
-  $('cloud-out').hidden = mode !== 'local' || !!waiting;
-  $('cloud-in').hidden = !connected || !!waiting;
+  const picking = mode === 'account' && !repoInfo;
+  $('cloud-out').hidden = !(mode === 'local' || picking);
+  $('cloud-extra').hidden = mode !== 'local';
+  $('cloud-in').hidden = !connected || picking;
   $('viewer').hidden = mode !== 'public';
   $('cloud-sub').textContent = connected ? label() || (mode === 'account' ? 'choose a repo' : '') : mode === 'public' ? `${label()} (read-only)` : 'not connected';
   $('conn-repo').textContent = label() || 'no repo yet';
   $('conn-who').textContent = { demo: 'Kept in this browser, no account needed', account: loginName ? `Signed in as ${loginName}` : `Signed in with ${NAMES[provider] ?? 'your account'}`, token: 'Connected with an access token' }[mode] ?? '';
   $('sync').hidden = !writable(); $('copyai').hidden = !writable() || !remote;
   $('choose').hidden = mode !== 'account';
-  const picking = mode === 'account' && !repoInfo;
-  $('pick').hidden = !picking; $('conn-view').hidden = picking;
-  $('pick-who').textContent = loginName ? `Signed in as ${loginName}.` : 'Signed in.';
   $('disconnect').classList.toggle('wide', mode !== 'account');
-  $('install').hidden = provider !== 'github';
   $('other').hidden = mode !== 'demo';
   $('disconnect').lastElementChild.textContent = mode === 'account' ? 'Sign out' : 'Disconnect';
 
@@ -275,18 +260,19 @@ $('add').onsubmit = (e) => {
 $('sync').onclick = sync;
 
 const setMode = (m) => { gen++; base = null; store(K.base, null); lastSync = 0; store(`${NAME}:last`, null); syncError = ''; shown = null; mode = m; store(K.mode, m === 'local' ? null : m); };
-const signin = createSignIn({
-  providers: auth.providers,
-  onProvider: (pid) => { setMode('account'); auth.signIn(pid).catch((e) => signin.setError(e.message)); },
+const demoBtn = el('button', { type: 'button', className: 'gab-btn', id: 'demo' }, 'Try it with a pretend cloud');
+demoBtn.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" width="20" height="20" style="fill:none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1.6 2.4" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 8.6 4.8 4.8 0 0 1 17 18z"/></svg>');
+const panel = createConnect({
+  auth,
+  extra: [demoBtn],
+  beforeSignIn: () => setMode('account'),
+  onChoose: (r, info) => { pickRepo(r); if (info.created) say(`Created ${r.full}.`); },
   onToken: ({ url, token, branch }) => connectToken(url, token, branch),
   tokenHelpUrl: 'https://github.com/barton-muller/git-as-backend/blob/main/docs/OAUTH-APPS.md#access-tokens',
 });
-$('signin-host').append(signin.el);
-const demoBtn = el('button', { type: 'button', className: 'gab-btn', id: 'demo' }, 'Try it with a pretend cloud');
-demoBtn.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" width="20" height="20" style="fill:none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1.6 2.4" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 8.6 4.8 4.8 0 0 1 17 18z"/></svg>');
-signin.el.querySelector('.gab-tok').before(demoBtn);
+$('connect-host').append(panel.el);
 
-$('demo').onclick = async () => {
+demoBtn.onclick = async () => {
   setMode('demo'); await connect();
   if (!Object.keys(items).length) {
     for (const t of ['Try editing an item', 'Tick one off', 'Press Sync, then "Edit from another device"']) { const k = id(); items[k] = { id: k, text: t, done: false, updatedAt: now() }; }
@@ -296,10 +282,10 @@ $('demo').onclick = async () => {
 };
 async function connectToken(url, token, branch) {
   const p = parseRepoUrl(url);
-  if (!p || !(token || p.token)) return signin.setError('Enter the repo address (https://host/owner/name.git) and a token.');
+  if (!p || !(token || p.token)) return panel.signIn.setError('Enter the repo address (https://host/owner/name.git) and a token.');
   sessionStorage.setItem(TOKEN, JSON.stringify({ url, branch, token: token || p.token }));
   setMode('token'); say('Connecting…'); await connect();
-  if (mode === 'token') { say(''); render(); sync(); } else signin.setError(publicError);
+  if (mode === 'token') { say(''); render(); sync(); } else panel.signIn.setError(publicError);
 }
 $('pubtoggle').onclick = () => { $('pubform').hidden = !$('pubform').hidden; };
 $('p-open').onclick = async () => {
@@ -311,7 +297,7 @@ $('p-open').onclick = async () => {
 const leave = async () => {
   if (mode === 'account') await auth.signOut();
   sessionStorage.removeItem(TOKEN);
-  remote = null; remoteText = null; provider = null; repoInfo = null; saveRepo(); setMode('local'); dirty = Object.keys(items).length > 0; persist(); say('Disconnected. The list stays on this device.'); render();
+  remote = null; remoteText = null; provider = null; repoInfo = null; saveRepo(); setMode('local'); dirty = Object.keys(items).length > 0; persist(); say('Disconnected. The list stays on this device.'); render(); panel.refresh();
 };
 $('disconnect').onclick = leave; $('viewer-close').onclick = leave;
 async function pickRepo(r) {
@@ -322,22 +308,8 @@ async function pickRepo(r) {
 }
 $('choose').onclick = async () => {
   gen++; repoInfo = null; saveRepo(); remote = null; remoteText = null; base = null; store(K.base, null); lastSync = 0; syncError = '';
-  render();
-  try { await fillRepos(); } catch (e) { fail(e); }
+  render(); panel.refresh();
 };
-$('pick-out').onclick = leave;
-$('mkrepo').onclick = async () => {
-  $('mkrepo').disabled = true; say(''); waiting = 'Setting up your app-data repo…'; render();
-  try {
-    const had = (await fillRepos()).find((r) => r.full.split('/').pop() === 'app-data');
-    const made = had ?? await auth.createRepo('app-data', { description: 'Data for apps built on git-as-backend' });
-    const repos = had ? repoList : await fillRepos();
-    const want = repos.find((r) => r.id === made.id) ?? (provider === 'github' ? null : made); // elsewhere a new repo can be missing from the list for a moment
-    if (!want) return say(`Created ${made.full}, but the app cannot see it yet. ${provider === 'github' ? 'Use "Add existing" and add it.' : 'Reload the list in a moment.'}`);
-    await pickRepo(want); say(had ? `Using ${made.full}.` : `Created ${made.full}.`);
-  } catch (e) { fail(e); } finally { $('mkrepo').disabled = false; waiting = ''; render(); }
-};
-$('install').onclick = () => { location.href = auth.installUrl(); };
 $('other').onclick = async () => {
   try {
     const snap = await remote.fetch();
@@ -389,13 +361,11 @@ setInterval(() => document.visibilityState === 'visible' && autoSync(), 30000);
 
 // ---------- start ----------
 if (!auth.providers.includes('github')) $('cfg-note').hidden = false;
-if (/[?&](code|error)=/.test(location.search)) { waiting = 'Signing in…'; render(); }
+if (/[?&](code|error)=/.test(location.search)) panel.wait('Signing in…');
 try { if (await auth.handleReturn()) { mode = 'account'; store(K.mode, 'account'); } } catch (e) { say(e.message, true); }
-if (waiting && mode === 'account') { waiting = 'Signed in. Loading your repos…'; render(); }
 await connect();
 if (mode === 'account') loginName = (await auth.login().catch(() => '')) || '';
-waiting = '';
-render();
+render(); panel.wait('');
 if (mode === 'public' && remote) showPublic();
 else if (mode === 'account' && !remote) say(publicError || '', !!publicError);
 else if (writable() && (dirty || !base)) sync();

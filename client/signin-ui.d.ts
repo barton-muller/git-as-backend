@@ -7,6 +7,8 @@ export interface SignInOptions {
   tokenHelpUrl?: string;
   tokenPlaceholder?: string;
   labels?: Partial<Record<ProviderId | 'token', string>>;
+  /** Extra elements shown after the host buttons and before the token form. */
+  extra?: HTMLElement[];
 }
 export interface SignInUi { el: HTMLElement; setError(message: string): void; setBusy(busy: boolean): void; destroy(): void }
 export const NAMES: Record<ProviderId | 'git', string>;

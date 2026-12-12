@@ -7,6 +7,7 @@
 //     onProvider: (id) => auth.signIn(id),
 //     onToken: ({ url, token, branch }) => connect(url, token, branch),   // leave out to hide the advanced form
 //     tokenHelpUrl: 'https://…',                       // optional "How to create a token" link
+//     extra: [button],                                 // optional elements shown after the host buttons, before the token form
 //   });
 //   container.append(ui.el);       the "Sign in with access token" button opens the token form
 //          ui.setError('…');  ui.setBusy(true);  ui.destroy();
@@ -67,7 +68,7 @@ const icon = (id) => {
 };
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 
-export function createSignIn({ providers = ['github', 'gitlab', 'codeberg'], onProvider, onToken, tokenHelpUrl, tokenPlaceholder = 'https://github.com/you/data.git', labels = {} } = {}) {
+export function createSignIn({ providers = ['github', 'gitlab', 'codeberg'], onProvider, onToken, tokenHelpUrl, tokenPlaceholder = 'https://github.com/you/data.git', labels = {}, extra = [] } = {}) {
   addStyles();
   const root = el('div', { className: 'gab-signin' });
   const buttons = providers.filter((id) => ICONS[id]).map((id) => {
@@ -77,7 +78,7 @@ export function createSignIn({ providers = ['github', 'gitlab', 'codeberg'], onP
     return b;
   });
   const error = el('p', { className: 'gab-error', role: 'alert' });
-  root.append(...buttons, error);
+  root.append(...buttons, ...extra, error);
 
   let connect = null;
   if (onToken) {

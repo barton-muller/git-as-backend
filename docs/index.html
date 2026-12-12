@@ -9,6 +9,7 @@
 <style>
   :root { --bg:#fffcf0; --fg:#100f0f; --mut:#6f6e69; --line:#d7d3c4; --box:#f2f0e5; --a:#205ea6; --g:#66800b; --r:#af3029; --o:#bc5215; }
   @media (prefers-color-scheme: dark) { :root { --bg:#100f0f; --fg:#cecdc3; --mut:#878580; --line:#343331; --box:#1c1b1a; --a:#4385be; --g:#879a39; --r:#d14d41; --o:#da702c; } }
+  :root { --gab-line: var(--line); --gab-field: var(--bg); --gab-accent: var(--g); --gab-mute: var(--mut); --gab-error: var(--r); --gab-ink: var(--fg); }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; }
   main { max-width: 38rem; margin: 0 auto; padding: 20px 16px 64px; }
@@ -121,25 +122,17 @@
   <section class="tier cloud" id="box-cloud">
     <h2>Git cloud <small id="cloud-sub">not connected</small></h2>
 
-    <div id="cloud-wait" class="wait" role="status" hidden><span class="spinner" aria-hidden="true"></span><span id="wait-text">Signing in…</span></div>
     <div id="cloud-out">
-      <div id="signin-host"></div>
+      <div id="connect-host"></div>
+      <div id="cloud-extra">
       <p class="note"><b>Your data stays in your own repo.</b> Not sure yet? Try a throwaway: one button makes a private app-data repo. On GitHub you choose which repos the app may touch and can remove it any time. GitLab and Codeberg cannot limit a sign-in to one repo, so for a tighter scope use an access token for a single repo.</p>
       <p class="mut" id="cfg-note" hidden>GitHub sign-in is off until <code>CONFIG</code> in <code>app.js</code> is filled in.</p>
       <div class="row"><button id="pubtoggle" type="button">View a public repo</button></div>
       <div id="pubform" class="row" hidden><input id="p-url" class="grow" placeholder="https://github.com/someone/their-data" aria-label="Public repo address" autocapitalize="off" autocomplete="off"><button id="p-open" type="button">Open</button></div>
+      </div>
     </div>
 
     <div id="cloud-in" hidden>
-      <div id="pick" hidden>
-        <p><span id="pick-who"></span><br><b>Next: choose a repo for your data.</b></p>
-        <div id="repo-list" class="repolist"></div>
-        <div class="actgrid">
-          <button id="install" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add existing</span></button>
-          <button id="mkrepo" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New</span></button>
-          <button id="pick-out" class="danger" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/></svg><span>Sign out</span></button>
-        </div>
-      </div>
       <div id="conn-view">
       <div class="conn"><span class="big"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><div><div>Syncing with <b id="conn-repo"></b></div><div class="mut" id="conn-who"></div></div></div>
       <div class="mut conn-sync"><span id="conn-check"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span id="conn-time"></span></div>
@@ -175,6 +168,6 @@
     <p class="mut">All of them keep their data in a repo you own, each in its own folder.</p>
   </section>
 </main>
-<script type="module" src="./app.js?v=20261212d"></script>
+<script type="module" src="./app.js?v=20261212e"></script>
 </body>
 </html>
