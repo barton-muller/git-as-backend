@@ -10,7 +10,8 @@
 
 Try it in your browser first: the [live demo](https://barton-muller.github.io/git-as-backend/) works with a pretend cloud, or with your own GitHub, GitLab or Codeberg account.
 
-![How sign-in and storage work: the page on the device, the sign-in pages, the relay for GitHub, and the person's own repo](docs/how-it-works.svg)
+![How sign-in and storage work: the page on the device, the sign-in pages, the relay for GitHub, and the person's own repo](docs/how-it-works.svg#gh-light-mode-only)
+![How sign-in and storage work: the page on the device, the sign-in pages, the relay for GitHub, and the person's own repo](docs/how-it-works-dark.svg#gh-dark-mode-only)
 
 It follows the [unhosted](https://unhosted.org/) idea: the app is static and the person's data lives where they choose. [remoteStorage](https://remotestorage.io/) pursued the same goal with a purpose-built protocol. Here the storage is a git host that people already have, which also gives history and files an AI agent can edit.
 

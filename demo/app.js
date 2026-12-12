@@ -9,7 +9,7 @@ import { mergeRecords, syncFiles } from './merge.js';
 const CONFIG = {
   clientId: 'Iv23li69aGBxYokv1i8f',
   relay: 'https://pages-storage-active.barton-fna.workers.dev',
-  appSlug: 'pages-storage-bm',
+  appSlug: 'git-as-backendbm',
 };
 
 // GitHub sign-in needs the relay above. GitLab and Codeberg need only a public (not confidential) OAuth app on each host.
