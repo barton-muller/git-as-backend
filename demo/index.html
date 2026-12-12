@@ -96,7 +96,7 @@
 <body>
 <main>
   <h1 class="brand"><img src="logo.svg" alt="" width="94" height="44"><span>git-as-backend</span></h1>
-  <p class="tagline">Remote storage for web apps, using the user's own git repo as the backend. GitHub, GitLab, Codeberg or Forgejo. No server to run. This static page is the whole app. <a href="https://github.com/barton-muller/git-as-backend">Source and docs</a>.</p>
+  <p class="tagline">Remote storage for web apps, using the user's own git repo as the backend. GitHub, GitLab or Codeberg with single-click sign-in. No server to run. This static page is the whole app. <a href="https://github.com/barton-muller/git-as-backend">Source and docs</a>.</p>
   <p id="msg" role="status"></p>
 
   <div class="flow">
@@ -142,7 +142,7 @@
         <button id="choose" type="button" class="swapbtn" aria-label="Change repo" title="Change repo"><svg viewBox="0 0 48 24" aria-hidden="true"><path d="M1 7.5a1 1 0 0 1 1-1h3.5l1.5 1.8H11a1 1 0 0 1 1 1V17H1zM36 7.5a1 1 0 0 1 1-1h3.5l1.5 1.8H46a1 1 0 0 1 1 1V17H36zM18 10h12M30 10l-3-3M30 15H18M18 15l3 3"/></svg></button>
         <button id="disconnect" class="danger" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/></svg><span>Sign out</span></button>
       </div>
-      <div class="row"><button id="other" type="button" hidden>Edit from another device</button></div>
+      <div class="row"><button id="other" type="button" style="width:100%" hidden>Simulate an edit from another device</button></div>
       </div>
     </div>
 
@@ -168,6 +168,6 @@
     <p class="mut">All of them keep their data in a repo you own, each in its own folder.</p>
   </section>
 </main>
-<script type="module" src="./app.js?v=20261212e"></script>
+<script type="module" src="./app.js?v=20261213a"></script>
 </body>
 </html>

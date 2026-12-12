@@ -43,11 +43,19 @@ const parse = (text) => { try { return clean(JSON.parse(text).items); } catch { 
 const serialise = (items) => `${JSON.stringify({ v: 1, items }, null, 2)}\n`;
 const mergeList = (path, _base, local, remote) => (path === FILE ? serialise(mergeRecords(local ? parse(local) : {}, remote ? parse(remote) : {})) : (remote ?? local ?? null));
 
+const DEFAULTS = [
+  ['Use git-as-backend, and register the sign-in app on GitHub, GitLab or Codeberg', false],
+  ['Deploy a serverless function for the GitHub token exchange (the relay)', false],
+  ['Build an expensive backend server', true],
+];
 let items = clean(json(K.list, { items: {} }).items);
+const firstVisit = load(K.list) === null;
+if (firstVisit) { const t = Date.now(); DEFAULTS.forEach(([text, done], i) => { const k = id(); items[k] = { id: k, text, done, updatedAt: new Date(t - (DEFAULTS.length - i)).toISOString() }; }); }
 let base = json(K.base, null);
-let dirty = load(`${NAME}:dirty`) === '1';
+let dirty = firstVisit || load(`${NAME}:dirty`) === '1';
 let version = 0;
 const persist = () => { store(K.list, serialise(items)); store(`${NAME}:dirty`, dirty ? '1' : '0'); };
+if (firstVisit) persist();
 const touch = () => { version++; dirty = true; persist(); render(); schedule(); };
 
 // ---------- connection ----------
@@ -275,7 +283,7 @@ $('connect-host').append(panel.el);
 demoBtn.onclick = async () => {
   setMode('demo'); await connect();
   if (!Object.keys(items).length) {
-    for (const t of ['Try editing an item', 'Tick one off', 'Press Sync, then "Edit from another device"']) { const k = id(); items[k] = { id: k, text: t, done: false, updatedAt: now() }; }
+    for (const t of ['Try editing an item', 'Tick one off', 'Press Sync, then "Simulate an edit from another device"']) { const k = id(); items[k] = { id: k, text: t, done: false, updatedAt: now() }; }
     dirty = true; persist();
   }
   render(); sync();

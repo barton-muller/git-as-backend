@@ -22,7 +22,7 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 412, height: 915 } });
 const errors = [];
-page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => process.env.DBG && console.log(m.type(), m.text()));
+page.on('pageerror', (e) => { errors.push(e.message); if (process.env.DBG) console.log('PAGEERR', e.message); }); page.on('console', (m) => process.env.DBG && console.log(m.type(), m.text()));
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'content-type': 'application/json' };
 const json = (r, body, status = 200) => r.fulfill({ status, headers: cors, body: JSON.stringify(body) });
 const gh = { repos: [{ full_name: 'me/other', default_branch: 'main', id: 2 }], created: [] };
@@ -62,7 +62,7 @@ await page.waitForSelector('#connect-host .gab-btn');
 check('Disconnect returns to sign-in and keeps the list', (await page.locator('#items li').count()) >= 3 && !(await page.locator('#cloud-out').isHidden()));
 
 // GitHub sign-in: pick view, then New
-await page.getByRole('button', { name: /GitHub/ }).click();
+await page.locator('#connect-host [data-provider=github]').click();
 await page.waitForSelector('#connect-host .gab-repo');
 let t = await panelText();
 check('after sign-in: lead + repo row, no repo chosen yet', /Signed in as me/.test(t) && /Next: choose a repo/.test(t) && /me\/other/.test(t) && /choose a repo/.test(await page.locator('#cloud-sub').innerText()));
