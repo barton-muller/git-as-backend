@@ -1,6 +1,6 @@
 # git-as-backend
 
-**Local-first storage in your users' own git repo. No backend to run.** Your page reads and writes files in a git repo the person owns, on GitHub, GitLab, Codeberg or any Forgejo or Gitea server. No server, no database, no passwords. The data stays with its owner, with history, diffs and revert.
+**Remote storage for web apps, using the user's own git repo as the backend. GitHub, GitLab, Codeberg or Forgejo. No server to run.** Your page reads and writes files in a git repo the person owns, on GitHub, GitLab, Codeberg or any Forgejo or Gitea server. No server, no database, no passwords. The data stays with its owner, with history, diffs and revert.
 
 It follows the [unhosted](https://unhosted.org/) idea: the app is static and the person's data lives where they choose. [remoteStorage](https://remotestorage.io/) pursued the same goal with a purpose-built protocol. Here the storage is a git host that people already have, which also gives history and files an AI agent can edit.
 
@@ -37,13 +37,13 @@ One GitHub App and one relay serve every site you list. All pages under one GitH
 
 **Privacy.** Traffic goes over HTTPS only, between the browser and the git host (and the relay at sign-in). The files in the repo are not encrypted: whoever can read the repo can read the data, and so can the host. Use a private repo. End-to-end encryption of file contents is not provided.
 
-**Size limit:** it suits settings, notes, plans and small records, not images, uploads or heavy write traffic: every save is a commit, and `read` and `write` handle files up to about 1 MB each. More in [Limits](docs/GUIDE.md#limits).
+**Size limit:** it suits settings, notes, plans and small records, not images, uploads or heavy write traffic: every save is a commit that re-sends the changed files. `syncFiles` goes through the git data APIs, so the 1 MB limit of GitHub's Contents API does not apply to it, but I have not tested large files. More in [Limits](docs/GUIDE.md#limits).
 
 **[Try the live demo](https://barton-muller.github.io/git-as-backend/).** The page is laid out like the diagram: a small list on the device, the sign-in pages and relay it would use, your repo with the sign-in buttons, and the exact `list.json` that ends up stored there. Try it with a pretend cloud (no account, with a button that simulates a second device), sign in with GitHub, GitLab or Codeberg, paste an access token, or open a public repo read-only. The source is [`docs/index.html`](docs/index.html) and [`docs/app.js`](docs/app.js).
 
 ## How this was built
 
-Most of the code was written by Claude, an AI assistant, from the author's instructions. It is tested rather than only read: `npm test` runs the relay, the client, the merge rules and every host adapter against a fake server of its host. The adapters have not yet been exercised against every host in production, so treat GitLab, Codeberg and Forgejo support as new, and report problems. Reviews and corrections are welcome.
+Most of the code was written by Claude, an AI assistant, from the author's instructions. `npm test` runs the relay, the client, the merge rules and every host adapter against a fake server of its host. The author has tried the basic flows by hand in the demo and in their own apps (GitHub, GitLab and Codeberg sign-in, sync, merge), but not every case: treat it as early software, GitLab, Codeberg and Forgejo support especially, and report problems. Reviews and corrections are welcome.
 
 ## Related work
 

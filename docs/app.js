@@ -115,17 +115,19 @@ const tail = (u) => (u || '').replace(/^https?:\/\/|\.git$/g, '');
 const label = () => ({ demo: 'the pretend cloud', account: repoInfo?.full, token: (() => { try { return tail(JSON.parse(sessionStorage.getItem(TOKEN)).url); } catch { return 'your repo'; } })(), public: tail(load(K.pub)) })[mode];
 
 // ---------- sync ----------
-let syncing = false, timer = 0, lastSync = load(`${NAME}:last`) ? Number(load(`${NAME}:last`)) : 0, syncError = '';
+let syncing = false, again = false, gen = 0, timer = 0, lastSync = load(`${NAME}:last`) ? Number(load(`${NAME}:last`)) : 0, syncError = '';
 function schedule() {
   clearTimeout(timer);
   if (writable()) timer = setTimeout(sync, 700);
 }
 async function sync() {
-  if (!writable() || syncing) return;
-  syncing = true; syncError = ''; clearTimeout(timer); render();
-  const at = version;
+  if (!writable()) return;
+  if (syncing) { again = true; return; }
+  syncing = true; again = false; syncError = ''; clearTimeout(timer); render();
+  const at = version, g = gen;
   try {
     const result = await syncFiles(remote, { files: { [FILE]: serialise(items) }, base, merge: mergeList, include: (p) => p === FILE, message: 'Update list' });
+    if (g !== gen) return; // the connection changed during the sync: its result belongs to the old one
     const text = result.files[FILE] ?? serialise({});
     const merged = parse(text);
     // edits made while the sync ran are newer: keep them and sync again
@@ -138,7 +140,7 @@ async function sync() {
     say(result.pulled.length ? 'Merged changes from the repo.' : result.pushed.length ? 'Saved to the repo.' : 'Already up to date.');
     if (dirty) schedule();
   } catch (e) { syncError = e instanceof Conflict ? 'The repo kept changing. Try again.' : e.message; say(syncError, true); }
-  finally { syncing = false; render(); }
+  finally { syncing = false; render(); if (again || g !== gen) { again = false; setTimeout(sync, 0); } }
 }
 
 async function refreshJson() {
@@ -269,7 +271,7 @@ $('add').onsubmit = (e) => {
 };
 $('sync').onclick = sync;
 
-const setMode = (m) => { base = null; store(K.base, null); lastSync = 0; store(`${NAME}:last`, null); syncError = ''; shown = null; mode = m; store(K.mode, m === 'local' ? null : m); };
+const setMode = (m) => { gen++; base = null; store(K.base, null); lastSync = 0; store(`${NAME}:last`, null); syncError = ''; shown = null; mode = m; store(K.mode, m === 'local' ? null : m); };
 const signin = createSignIn({
   providers: auth.providers,
   onProvider: (pid) => { setMode('account'); auth.signIn(pid).catch((e) => signin.setError(e.message)); },
@@ -277,6 +279,9 @@ const signin = createSignIn({
   tokenHelpUrl: 'https://github.com/barton-muller/git-as-backend/blob/main/docs/OAUTH-APPS.md#access-tokens',
 });
 $('signin-host').append(signin.el);
+const demoBtn = el('button', { type: 'button', className: 'gab-btn', id: 'demo' }, 'Try it with a pretend cloud');
+demoBtn.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1.6 2.4" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 8.6 4.8 4.8 0 0 1 17 18z"/></svg>');
+signin.el.querySelector('.gab-tok').before(demoBtn);
 
 $('demo').onclick = async () => {
   setMode('demo'); await connect();
@@ -307,13 +312,13 @@ const leave = async () => {
 };
 $('disconnect').onclick = leave; $('viewer-close').onclick = leave;
 async function pickRepo(r) {
-  repoInfo = r; saveRepo();
+  repoInfo = r; saveRepo(); gen++;
   base = null; store(K.base, null); remoteText = null; lastSync = 0;
   try { remote = await auth.store(r.id, { folder: FOLDER, branch: r.branch }); } catch (e) { return fail(e); }
   render(); sync();
 }
 $('choose').onclick = async () => {
-  repoInfo = null; saveRepo(); remote = null; remoteText = null; base = null; store(K.base, null); lastSync = 0; syncError = '';
+  gen++; repoInfo = null; saveRepo(); remote = null; remoteText = null; base = null; store(K.base, null); lastSync = 0; syncError = '';
   render();
   try { await fillRepos(); } catch (e) { fail(e); }
 };
@@ -371,7 +376,7 @@ More: https://github.com/barton-muller/git-as-backend#readme
 `;
   try { await navigator.clipboard.writeText(brief); say('Copied. Paste it into your AI chat or coding agent.'); } catch { say('Could not copy. Select the text yourself.', true); }
 };
-$('clear').onclick = () => { if (!confirm('Remove the list from this device?')) return; items = {}; base = null; store(K.base, null); dirty = false; persist(); render(); say('Cleared on this device.'); };
+$('clear').onclick = () => { if (!confirm('Remove the list from this device?')) return; gen++; items = {}; base = null; store(K.base, null); dirty = false; persist(); render(); sync(); say('Cleared on this device.'); };
 
 // keep in step without a button: on return, focus, reconnect, on leaving, and every 30 s while open (also retries after an error)
 const autoSync = () => { if (writable() && !syncing) sync(); };

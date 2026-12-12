@@ -34,7 +34,7 @@ What you get:
 It suits personal tools, planners, notes, trackers, small-team data, and content editors for a static site.
 
 It does not suit:
-- **Large or binary data.** Files are limited to about 1 MB through this route.
+- **Large or binary data.** Not what it is for: each commit re-sends whole changed files, base64-encoded in a JSON request, and the sync holds them in memory.
 - **Many writes per second.** Every save is a commit.
 - **Anonymous visitors.** People need an account on a supported git host.
 - **Fine-grained access between strangers**, or logic that must run on a server.
@@ -252,7 +252,7 @@ The stores share one implementation of everything that has to behave the same, a
 
 ## Limits
 
-- Around 1 MB per file through `read` and `write`, which use the Contents API. `writeMany` goes through the Git data API, which GitHub documents with a much higher per-file limit, but `read` still uses the 1 MB route, and I have not tested large files. Keep data as a few JSON or text files.
+- File size. `syncFiles` and `writeMany` use the git data APIs (blobs, trees and commits on GitHub; the commits API on GitLab; the batch contents API on Forgejo and Codeberg), not the Contents API, so GitHub's 1 MB Contents limit does not apply. Only the older single-file `read` and `write` use it. Each host has its own limits on request and file size (GitHub documents blobs up to 100 MB), and I have not tested large files on any of them. Keep data as a few JSON or text files, and expect problems well before the host's limit.
 - One request per file. No transactions across files.
 - 5,000 requests an hour per user. Plenty for one person, and conditional reads (`etag`) cost nothing.
 - Reads can lag a few seconds behind a write because of GitHub's caching.

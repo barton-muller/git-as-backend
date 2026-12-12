@@ -92,7 +92,7 @@
 <body>
 <main>
   <h1 class="brand"><img src="logo.svg" alt="" width="120" height="44"><span>git-as-backend</span></h1>
-  <p class="tagline">Local-first storage in your users' own git repo. No backend to run. This static page is the whole app. <a href="https://github.com/barton-muller/git-as-backend">Source and docs</a>.</p>
+  <p class="tagline">Remote storage for web apps, using the user's own git repo as the backend. GitHub, GitLab, Codeberg or Forgejo. No server to run. This static page is the whole app. <a href="https://github.com/barton-muller/git-as-backend">Source and docs</a>.</p>
   <p id="msg" role="status"></p>
 
   <div class="flow">
@@ -111,7 +111,7 @@
   <div class="wire"><span>sign in, once</span></div>
   <div class="between">
     <div class="mini auth" id="box-auth"><b>Sign-in pages</b><span>github.com, gitlab.com, codeberg.org</span><br><span id="auth-note"></span></div>
-    <div class="mini relay" id="box-relay"><b>Relay, GitHub only</b><span>a tiny serverless function</span><br><span id="relay-note"></span></div>
+    <div class="mini relay" id="box-relay"><b>Relay, GitHub only</b><span>a tiny serverless function, e.g. a Cloudflare Worker</span><br><span id="relay-note"></span></div>
   </div>
   <div class="wire"><span>then straight to the repo with a token</span></div>
 
@@ -122,7 +122,7 @@
       <div id="signin-host"></div>
       <p class="note"><b>Your data stays in your own repo.</b> Not sure yet? Try a throwaway: one button makes a private app-data repo. On GitHub you choose which repos the app may touch and can remove it any time. GitLab and Codeberg cannot limit a sign-in to one repo, so for a tighter scope use an access token for a single repo.</p>
       <p class="mut" id="cfg-note" hidden>GitHub sign-in is off until <code>CONFIG</code> in <code>app.js</code> is filled in.</p>
-      <div class="row"><button id="demo" type="button">Try it with a pretend cloud</button><button id="pubtoggle" type="button">View a public repo</button></div>
+      <div class="row"><button id="pubtoggle" type="button">View a public repo</button></div>
       <div id="pubform" class="row" hidden><input id="p-url" class="grow" placeholder="https://github.com/someone/their-data" aria-label="Public repo address" autocapitalize="off" autocomplete="off"><button id="p-open" type="button">Open</button></div>
     </div>
 
@@ -166,7 +166,7 @@
     <div class="cards">
       <a class="card" href="https://barton-muller.github.io/find-your-self/"><img src="img/gfys.svg" alt=""><div><b>Go Find Yourself</b><span>A trip planner for routes that branch. Works offline.</span></div></a>
       <a class="card" href="https://barton-muller.github.io/planhd/"><img src="img/planhd.svg" alt=""><div><b>PlanHD</b><span>Tasks, time and inbox in one calm day. Your data in a git repo of your choice.</span></div></a>
-      <a class="card" href="https://github.com/barton-muller/fitotrack-githubsync"><img src="img/fitotrack.png" alt=""><div><b>FitoTrack with git sync</b><span>An Android fitness tracker that keeps workouts and settings in your repo.</span></div></a>
+      <a class="card" href="https://github.com/barton-muller/fitotrack-githubsync"><img src="img/fitotrack.png" alt=""><div><b>FitoTrack with git sync</b><span>A modified FitoTrack that syncs workouts and settings to your repo. It follows the same principles, but uses its own code, not this package.</span></div></a>
     </div>
     <p class="mut">All of them keep their data in a repo you own, each in its own folder.</p>
   </section>
