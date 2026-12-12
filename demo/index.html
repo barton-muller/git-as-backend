@@ -78,14 +78,18 @@
   .card:hover { border-color: var(--g); } .card img { width: 52px; height: 52px; border-radius: 12px; flex: none; }
   .card b { display: block; } .card span { color: var(--mut); font-size: .88rem; line-height: 1.35; display: block; }
   .store { border: 1.8px dashed var(--g); border-radius: 10px; padding: 8px 10px; margin-top: .8rem; background: var(--bg); } .store h2 { margin-bottom: .2rem; font-size: .92rem; } .store pre { border: 0; padding: .2rem 0; max-height: 12rem; }
+  .mid { display: contents; } .wire i { display: none; }
   @media (min-width: 980px) {
-    main { max-width: 76rem; }
-    .flow { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem minmax(0, .8fr) 6.5rem minmax(0, 1.1fr); align-items: center; }
-    .flow .wire { height: auto; flex-direction: column; gap: .3rem; text-align: center; font-size: .75rem; line-height: 1.25; padding: 0 .3rem; }
-    .flow .wire::before { display: none; }
-    .flow .wire::after { width: 100%; height: 2px; }
+    main { max-width: 66rem; padding-left: 3rem; padding-right: 3rem; }
+    .flow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1fr); align-items: stretch; }
+    .flow > .tier { display: flex; flex-direction: column; } .flow > .local .status { margin-top: auto; } .flow > .local ul.items.compact { flex: 1 1 auto; max-height: none; min-height: 7.4rem; }
+    .mid { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 4.5rem; align-self: center; }
+    .mid .wire { position: relative; display: grid; grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; align-items: stretch; justify-content: stretch; gap: 10px; height: auto; padding: 0; }
+    .mid .wire::before, .mid .wire::after { display: none; }
+    .mid .wire i { display: block; background: linear-gradient(var(--mut), var(--mut)) center / 100% 2px no-repeat; }
+    .mid .wire span { position: absolute; left: -.4rem; right: -.4rem; bottom: calc(100% + .35rem); text-align: center; font-size: .72rem; line-height: 1.25; padding: 0; }
     .cards { grid-template-columns: repeat(3, 1fr); }
-    .flow .between { grid-template-columns: 1fr; }
+    .mid .between { grid-template-columns: 1fr; }
   }
   .repolist button .sel { margin-left: auto; display: inline-flex; align-items: center; gap: .25rem; color: var(--g); font-weight: 600; font-size: .85rem; } .repolist button .sel svg { width: 16px; height: 16px; }
   .wait { display: flex; align-items: center; gap: .7rem; padding: 1.2rem .4rem; font-weight: 600; }
@@ -112,12 +116,14 @@
       <button id="clear" class="iconbtn" type="button" title="Clear this device" aria-label="Clear this device"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>Clear device</span></button></div>
   </section>
 
-  <div class="wire"><span>sign in, once</span></div>
+  <div class="mid">
+  <div class="wire"><span>sign in, once</span><i></i><i></i></div>
   <div class="between">
     <div class="mini auth" id="box-auth"><b>Sign-in pages</b><span>github.com, gitlab.com, codeberg.org</span><br><span id="auth-note"></span></div>
     <div class="mini relay" id="box-relay"><b>Relay, GitHub only</b><span>a tiny serverless function, e.g. a Cloudflare Worker</span><br><span id="relay-note"></span></div>
   </div>
-  <div class="wire"><span>then straight to the repo with a token</span></div>
+  <div class="wire"><span>then straight to the repo with a token</span><i></i><i></i></div>
+  </div>
 
   <section class="tier cloud" id="box-cloud">
     <h2>Git cloud <small id="cloud-sub">not connected</small></h2>
@@ -125,7 +131,7 @@
     <div id="cloud-out">
       <div id="connect-host"></div>
       <div id="cloud-extra">
-      <p class="note"><b>Your data stays in your own repo.</b> Not sure yet? Try a throwaway: one button makes a private app-data repo. On GitHub you choose which repos the app may touch and can remove it any time. GitLab and Codeberg cannot limit a sign-in to one repo, so for a tighter scope use an access token for a single repo.</p>
+      <p class="note"><b>Your data stays in your own repo.</b> Not sure yet? On GitHub you choose which repos the app can use (choose none), then make a throwaway repo with New. You can revoke the app and delete the repo at any time. GitLab and Codeberg cannot limit a sign-in to one repo, so for a tighter scope use an access token for a single repo.</p>
       <p class="mut" id="cfg-note" hidden>GitHub sign-in is off until <code>CONFIG</code> in <code>app.js</code> is filled in.</p>
       <div class="row"><button id="pubtoggle" type="button">View a public repo</button></div>
       <div id="pubform" class="row" hidden><input id="p-url" class="grow" placeholder="https://github.com/someone/their-data" aria-label="Public repo address" autocapitalize="off" autocomplete="off"><button id="p-open" type="button">Open</button></div>
@@ -168,6 +174,6 @@
     <p class="mut">All of them keep their data in a repo you own, each in its own folder.</p>
   </section>
 </main>
-<script type="module" src="./app.js?v=20261213b"></script>
+<script type="module" src="./app.js?v=20261213c"></script>
 </body>
 </html>

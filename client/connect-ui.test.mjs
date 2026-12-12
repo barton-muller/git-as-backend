@@ -45,6 +45,12 @@ await page.evaluate(async () => {
   document.getElementById('host').append(panel.el);
   Object.assign(window, { st, gate, panel, chosen });
 });
+const newRepo = async (name) => {
+  await page.getByRole('button', { name: 'New' }).click();
+  const input = page.getByLabel('Repo name');
+  if (name) await input.fill(name);
+  await page.getByRole('button', { name: 'Create this repo' }).click();
+};
 const text = () => page.locator('.gab-connect-panel').innerText();
 const count = (sel) => page.locator(sel).count();
 const set = (fn, arg) => page.evaluate(fn, arg);
@@ -74,25 +80,39 @@ check('Sign out spans the full width', Math.abs(so.width - pn.width) < 2);
 await page.locator('.gab-repo').click();
 check('Select calls onChoose with via select', await page.evaluate(() => chosen.length === 1 && chosen[0][0].full === 'alice/data' && chosen[0][0].provider === 'github' && chosen[0][1].via === 'select'));
 
-// New reuses nothing and creates app-data
+// New shows a name field with app-data and a tick; nothing is created until the tick
+await set(() => { st.repos = []; st.calls.length = 0; panel.refresh(); });
+await page.waitForSelector('.gab-note');
+await page.getByRole('button', { name: 'New' }).click();
+check('New opens a name field that says app-data', (await page.getByLabel('Repo name').inputValue()) === 'app-data' && (await page.getByRole('button', { name: 'Create this repo' }).isVisible()));
+check('nothing is created before the tick', await page.evaluate(() => !st.calls.some((c) => c.startsWith('create:'))));
+await page.getByLabel('Repo name').fill('bad name!');
+await page.getByRole('button', { name: 'Create this repo' }).click();
+check('an invalid name is refused', /letters, numbers/.test(await text()) && (await page.evaluate(() => !st.calls.some((c) => c.startsWith('create:')))));
+await page.getByLabel('Repo name').fill('my-data');
+await page.getByRole('button', { name: 'Create this repo' }).click();
+await page.waitForFunction(() => chosen.length === 2);
+check('a custom name is used', await page.evaluate(() => st.calls.includes('create:my-data') && chosen[1][0].full === 'alice/my-data'));
+
+// New with the default name creates app-data
 await set(() => { st.repos = []; panel.refresh(); });
 await page.waitForSelector('.gab-note');
 check('empty list shows a hint', /No repos yet/.test(await text()));
-await page.getByRole('button', { name: 'New' }).click();
-await page.waitForFunction(() => chosen.length === 2);
-check('New creates app-data and chooses it', await page.evaluate(() => st.calls.includes('create:app-data') && chosen[1][0].full === 'alice/app-data' && chosen[1][1].created === true && chosen[1][1].via === 'new'));
+await newRepo();
+await page.waitForFunction(() => chosen.length === 3);
+check('New creates app-data and chooses it', await page.evaluate(() => st.calls.includes('create:app-data') && chosen[2][0].full === 'alice/app-data' && chosen[2][1].created === true && chosen[2][1].via === 'new'));
 
 // New reuses an existing app-data
 await set(() => { st.calls.length = 0; panel.refresh(); });
 await page.waitForSelector('.gab-repo');
-await page.getByRole('button', { name: 'New' }).click();
-await page.waitForFunction(() => chosen.length === 3);
-check('New reuses an existing app-data', await page.evaluate(() => !st.calls.some((c) => c.startsWith('create:')) && chosen[2][1].existing === true && chosen[2][1].created === false));
+await newRepo();
+await page.waitForFunction(() => chosen.length === 4);
+check('New reuses an existing app-data', await page.evaluate(() => !st.calls.some((c) => c.startsWith('create:')) && chosen[3][1].existing === true && chosen[3][1].created === false));
 
 // Create failure shows the error and keeps the panel usable
 await set(() => { st.repos = []; st.createFails = 'boom'; panel.refresh(); });
 await page.waitForSelector('.gab-note');
-await page.getByRole('button', { name: 'New' }).click();
+await newRepo();
 await page.waitForSelector('[role=alert]:not(:empty)');
 check('create failure is shown, panel stays', /boom/.test(await text()) && (await count('.gab-act')) >= 2);
 
@@ -102,7 +122,7 @@ await page.waitForSelector('.gab-note');
 check('GitLab has no Add existing', (await count('a.gab-act')) === 0);
 const before = await page.evaluate(() => chosen.length);
 await set(() => { st.lag = true; });
-await page.getByRole('button', { name: 'New' }).click();
+await newRepo();
 await page.waitForFunction((n) => chosen.length === n + 1, before);
 check('GitLab selects a created repo missing from the list', await page.evaluate(() => chosen.at(-1)[0].full === 'alice/app-data' && chosen.at(-1)[0].provider === 'gitlab'));
 
@@ -110,7 +130,7 @@ check('GitLab selects a created repo missing from the list', await page.evaluate
 await set(() => { st.provider = 'github'; st.repos = []; panel.refresh(); });
 await page.waitForSelector('.gab-note');
 const n2 = await page.evaluate(() => chosen.length);
-await page.getByRole('button', { name: 'New' }).click();
+await newRepo();
 await page.waitForSelector('[role=alert]:not(:empty)');
 check('GitHub lag asks for Add existing', /Add existing/.test(await text()) && (await page.evaluate(() => chosen.length)) === n2);
 

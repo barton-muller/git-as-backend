@@ -70,6 +70,7 @@ await page.waitForSelector('#connect-host .gab-repo');
 let t = await panelText();
 check('after sign-in: lead + repo row, no repo chosen yet', /Signed in as me/.test(t) && /Next: choose a repo/.test(t) && /me\/other/.test(t) && /choose a repo/.test(await page.locator('#cloud-sub').innerText()));
 await panel.getByRole('button', { name: 'New' }).click();
+await panel.getByRole('button', { name: 'Create this repo' }).click();
 await page.waitForFunction(() => /app-data/.test(document.getElementById('conn-repo').textContent));
 check('New creates app-data and connects it', gh.created.length === 1);
 

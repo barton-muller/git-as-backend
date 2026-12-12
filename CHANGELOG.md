@@ -7,6 +7,7 @@ While the version is 0.x, a minor bump may change the client API. Pin a tag or c
 
 - Browser tests (`client/connect-ui.test.mjs`, `client/demo-ui.test.mjs`) cover the connect panel and the demo page through the real UI. They need Playwright and skip without it.
 
+- **New repo name:** in `createConnect`, New opens a text field with `app-data` (or `repoName`) and a tick button, so the person confirms or changes the name before anything is created.
 - **`git-as-backend/connect-ui`:** `createConnect({ auth, onChoose })` is the whole connect step in one framework-free call: checking sign-in, the buttons, repo choice with Select, Add existing, New and Sign out, and spinners. The demo and both sample apps use it, so they look and behave the same. `createSignIn` takes an `extra` list of buttons.
 - **Sync without a button:** the demo and the sample apps sync on return to the tab, focus, reconnect, when leaving and every 30 s, and retry after an error. A sync requested during another sync runs afterwards; a result that belongs to a connection that changed is dropped.
 - **GitLab and Codeberg:** a repo you just created is usable at once, even when the host's list does not show it yet.

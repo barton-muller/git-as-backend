@@ -11,7 +11,7 @@ export interface ConnectOptions extends Pick<SignInOptions, 'onToken' | 'tokenHe
   beforeSignIn?: (id: ProviderId) => void;
   /** Runs before GitHub's page for adding a repo opens. */
   onInstall?: () => void;
-  /** What New creates, or reuses when it exists. Default app-data. */
+  /** The name New offers in a text field (the person can change it and confirm with the tick), reused when a repo with the chosen name exists. Default app-data. */
   repoName?: string;
   repoDescription?: string;
 }
