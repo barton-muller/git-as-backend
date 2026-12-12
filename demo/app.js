@@ -283,7 +283,7 @@ $('connect-host').append(panel.el);
 demoBtn.onclick = async () => {
   setMode('demo'); await connect();
   if (!Object.keys(items).length) {
-    for (const t of ['Try editing an item', 'Tick one off', 'Press Sync, then "Simulate an edit from another device"']) { const k = id(); items[k] = { id: k, text: t, done: false, updatedAt: now() }; }
+    for (const t of ['Try editing an item', 'Tick one off', 'Simulate an edit from another device']) { const k = id(); items[k] = { id: k, text: t, done: false, updatedAt: now() }; }
     dirty = true; persist();
   }
   render(); sync();
@@ -326,8 +326,9 @@ $('other').onclick = async () => {
     const k = id();
     theirs[k] = { id: k, text: `Added from another device at ${new Date().toLocaleTimeString()}`, done: false, updatedAt: now() };
     await remote.commitElsewhere({ [FILE]: serialise(theirs) });
-    say('Another device added an item to the remote. Press Sync now to merge it.');
+    say('Another device added an item to the remote. This page picks it up in a moment.');
     await refreshJson();
+    clearTimeout(timer); timer = setTimeout(sync, 2000);   // a real page would notice on its next poll, within 30 s
   } catch (e) { fail(e); }
 };
 $('copyai').onclick = async () => {
