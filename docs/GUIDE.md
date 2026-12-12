@@ -37,7 +37,7 @@ It does not suit:
 - **Large or binary data.** Not what it is for: each commit re-sends whole changed files, base64-encoded in a JSON request, and the sync holds them in memory.
 - **Many writes per second.** Every save is a commit.
 - **Anonymous visitors.** People need an account on a supported git host.
-- **Fine-grained access between strangers**, or logic that must run on a server. !see ideas.md
+- **Fine-grained access between strangers**, or logic that must run on a server. Some ideas are in [IDEAS.md](IDEAS.md).
 
 For a comparison with the [remoteStorage](https://remotestorage.io/) protocol: that is a real standard with many compatible servers, and this is not one. It trades portability for a provider almost everyone already has, plus history and AI-editable files.
 

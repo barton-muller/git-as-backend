@@ -1,18 +1,22 @@
 # git-as-backend
 
 **Remote storage for web apps, using the user's own git repo as the backend. GitHub, GitLab, Codeberg or Forgejo. No server to run.** Your page reads and writes files in a git repo the person owns, on GitHub, GitLab, Codeberg or any Forgejo or Gitea server. No server, no database, no passwords. The data stays with its owner, with history, diffs and revert.
-! diagram here
-It follows the [unhosted](https://unhosted.org/) idea: the app is static and the person's data lives where they choose. [remoteStorage](https://remotestorage.io/) pursued the same goal with a purpose-built protocol. Here the storage is a git host that people already have, which also gives history and files an AI agent can edit.
 
-**Who it is for.** Developers, who get storage without running a backend. The people using their apps need no technical skill: an account on GitHub (or another git host), one button, and a choice of repo. They never see a token. !or need to understand git.
+[![Live demo](https://img.shields.io/badge/live%20demo-try%20it-24837b)](https://barton-muller.github.io/git-as-backend/)
 
-**Cross-app and AI.** The data is plain files in a repo the person owns. Several apps can use the same repo, each in its own folder (`<repo>/<app name>/` by default), and an AI agent with access to the repo can read and edit the same data. [Go Find Yourself](https://barton-muller.github.io/find-your-self/) and [PlanHD](https://barton-muller.github.io/planhd/) both work this way. Say "move the figures task to Friday" to an agent and it edits the file. !apps could also access each others data if you give permission to same repo. e.g. multiple apps can right and read your tasks/ ? I couldn't really think of a good use case.
-
-**Read-only sharing.** A public repo can be opened with no sign-in (`storeFromUrl(url, { anonymous: true })`), so an app can show someone else's data, such as a shared trip plan, from a link.
+Try it in your browser first: the [live demo](https://barton-muller.github.io/git-as-backend/) works with a pretend cloud, or with your own GitHub, GitLab or Codeberg account.
 
 ![How sign-in and storage work: the page on the device, the sign-in pages, the relay for GitHub, and the person's own repo](docs/how-it-works.svg)
 
-There are four ways for a person to connect, and the same data calls work with all of them. [`createAuth()`](docs/GUIDE.md#one-sign-in-for-github-gitlab-and-codeberg) and a drop-in sign-in block put them behind one set of calls. !more can easily be added as long as it has API for git
+It follows the [unhosted](https://unhosted.org/) idea: the app is static and the person's data lives where they choose. [remoteStorage](https://remotestorage.io/) pursued the same goal with a purpose-built protocol. Here the storage is a git host that people already have, which also gives history and files an AI agent can edit.
+
+**Who it is for.** Developers, who get storage without running a backend. The people using their apps need no technical skill: an account on GitHub (or another git host), one button, and a choice of repo. They never see a token, and they don't need to understand git.
+
+**Cross-app and AI.** The data is plain files in a repo the person owns. Several apps can use the same repo, each in its own folder (`<repo>/<app name>/` by default), and an AI agent with access to the repo can read and edit the same data. [Go Find Yourself](https://barton-muller.github.io/find-your-self/) and [PlanHD](https://barton-muller.github.io/planhd/) both work this way. Say "move the figures task to Friday" to an agent and it edits the file. Because the files are shared, apps can also use each other's data when the person points them at the same repo, for example a to-do app and a time tracker working from one task list.
+
+**Read-only sharing.** A public repo can be opened with no sign-in (`storeFromUrl(url, { anonymous: true })`), so an app can show someone else's data, such as a shared trip plan, from a link.
+
+There are four ways for a person to connect, and the same data calls work with all of them. [`createAuth()`](docs/GUIDE.md#one-sign-in-for-github-gitlab-and-codeberg) and a drop-in sign-in block put them behind one set of calls. Another host can be added if it has an API for reading and committing files ([docs/HOSTS.md](docs/HOSTS.md)).
 
 | | GitHub | GitLab | Codeberg | Access token |
 |---|---|---|---|---|
@@ -33,13 +37,12 @@ One GitHub App and one relay serve every site you list. All pages under one GitH
 
 **With a token, on any host.** GitHub's sign-in is the only step that needs a relay, because GitHub's token endpoint has no CORS and needs a secret. A page can call the APIs of GitHub, GitLab and Codeberg directly, so a person who pastes a token needs no relay at all. One store per host hides the differences: the same calls, the same errors, one commit per sync. How the hosts are kept in step, and how to add one: [docs/HOSTS.md](docs/HOSTS.md).
 
-**Merging.** When several devices write the same repo, `syncFiles()` does a three-way merge against the last synced state, writes the result in one commit, and merges again if someone committed in the meantime. [Rules and examples](docs/GUIDE.md#merging-and-other-git-hosts). !custom merging behaviour is easy to add.
+**Merging.** When several devices write the same repo, `syncFiles()` does a three-way merge against the last synced state, writes the result in one commit, and merges again if someone committed in the meantime. [Rules and examples](docs/GUIDE.md#merging-and-other-git-hosts). You can pass your own `merge` function if the defaults don't suit your data.
 
 **Privacy.** Traffic goes over HTTPS only, between the browser and the git host (and the relay at sign-in). The files in the repo are not encrypted: whoever can read the repo can read the data, and so can the host. Use a private repo. End-to-end encryption of file contents is not provided.
 
-**Size limit:** it suits settings, notes, plans and small records, not !large images, uploads or heavy write traffic: every save is a commit that re-sends the changed files. `syncFiles` goes through the git data APIs, so the 1 MB limit of GitHub's Contents API does not apply to it, but I have not tested large files. More in [Limits](docs/GUIDE.md#limits). ! don't mention hasn't tested large files.
+**Size limit:** it suits settings, notes, plans and small records, not large images, uploads or heavy write traffic: every save is a commit that re-sends the changed files. `syncFiles` goes through the git data APIs, so the 1 MB limit of GitHub's Contents API does not apply to it. More in [Limits](docs/GUIDE.md#limits).
 
-! add try live demo badge to top, and mention briefly at start.
 **[Try the live demo](https://barton-muller.github.io/git-as-backend/).** The page is laid out like the diagram: a small list on the device, the sign-in pages and relay it would use, your repo with the sign-in buttons, and the exact `list.json` that ends up stored there. Try it with a pretend cloud (no account, with a button that simulates a second device), sign in with GitHub, GitLab or Codeberg, paste an access token, or open a public repo read-only. The source is [`docs/index.html`](docs/index.html) and [`docs/app.js`](docs/app.js).
 
 ## How this was built
@@ -123,9 +126,9 @@ const { files, base } = await syncFiles(store, { files: myFiles, base: myBase })
 
 Errors are the same on every host and say what to do: `Unauthorized`, `NotFound`, `HostUnreachable`, `RateLimited`, `Conflict`, `Unsupported`, and `ApiMismatch` when a host answers in a way an adapter does not expect (the message names the call and the file to fix). Keep the token out of `localStorage` and read the [XSS notes](docs/GUIDE.md#security) first.
 
-## Where this could go ! Ideas for User interaction 
+## Ideas for user interaction
 
-Sharing data between people (a group to-do, a friends-only feed, comments on public content) is not built. [docs/IDEAS.md](docs/IDEAS.md) lists ideas, with the trade-offs of each in trust, ease and privacy.
+Not built yet. Sharing data between people (a group to-do, a friends-only feed, comments on public content) is not built. [docs/IDEAS.md](docs/IDEAS.md) lists ideas, with the trade-offs of each in trust, ease and privacy.
 
 ## Read next
 
@@ -153,10 +156,6 @@ The **[full guide](docs/GUIDE.md)** says what this is good for, how it works in 
 ## Test
 
 `npm test` runs the checks on the relay, the client, the demo backend, the merge rules and every git host adapter against a fake server of its host. They need Node 18 or newer and no network. `node scripts/live-check.mjs <repo address>` runs the adapter calls against a real repo (read only without a token; with `--token T --write` it also writes, on a throwaway branch).
-
-## Publishing the example ! don't need this here
-
-Settings, Pages, Source: *Deploy from a branch*, branch `main`, folder `/docs`. After editing anything in `client/` that the example uses (`ghstore.js`, `store.js`, `merge.js`, `conflict.js`, `demo.js`, `hosts/`), run `npm run sync-docs` so the site gets the same copies. A test fails if they differ.
 
 ## Licence
 
