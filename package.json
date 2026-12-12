@@ -57,6 +57,10 @@
     "./signin-ui": {
       "types": "./client/signin-ui.d.ts",
       "default": "./client/signin-ui.js"
+    },
+    "./connect-ui": {
+      "types": "./client/connect-ui.d.ts",
+      "default": "./client/connect-ui.js"
     }
   },
   "files": [
