@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Privacy - git-as-backend demo</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0 auto; max-width: 40rem; padding: 20px 16px 64px; font: 16px/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif; background: #fffcf0; color: #100f0f; }
+  @media (prefers-color-scheme: dark) { body { background: #100f0f; color: #cecdc3; } a { color: #4385be; } }
+  h1 { font-size: 1.3rem; } h2 { font-size: 1rem; margin-top: 1.6rem; }
+</style>
+</head>
+<body>
+<p><a href="./">Back to the demo</a></p>
+<h1>Privacy</h1>
+<p>This page is a demo of the git-as-backend library. It has no analytics, no cookies, no advertising and no account of its own. The author does not receive your list, your tokens or your repo contents.</p>
+<h2>What stays in your browser</h2>
+<p>The demo list is stored in this browser (local storage). If you sign in, the sign-in token is kept in this browser's storage too, and a pasted access token is kept for the session only. "Clear device" and signing out remove them from this device.</p>
+<h2>Where data goes</h2>
+<ul>
+<li><b>Your git host</b> (GitHub, GitLab, Codeberg or a server you name): the demo sends your list to the repo you choose, using your token, and reads it back. The host's own privacy policy applies to it.</li>
+<li><b>The relay</b> (GitHub sign-in only): a small serverless function that swaps the one-time sign-in code for a token, because GitHub requires a secret for that. It is written not to store anything. It runs on Cloudflare, which may keep standard request logs.</li>
+<li><b>This page's host:</b> the page is served by GitHub Pages, which may log visits as GitHub's own policy describes.</li>
+</ul>
+<h2>Your repo</h2>
+<p>Use a private repo. Files in a public repo are public, and anyone who can read a repo can read the data in it. The data is not encrypted.</p>
+<h2>Questions</h2>
+<p>Open an issue at <a href="https://github.com/barton-muller/git-as-backend/issues">github.com/barton-muller/git-as-backend</a>. This is an open-source demo, not a service.</p>
+</body>
+</html>

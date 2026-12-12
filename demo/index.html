@@ -19,7 +19,7 @@
   code { font-size: .88em; }
   button, select, input { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .45rem .7rem; }
   button { cursor: pointer; } button:disabled { opacity: .5; cursor: not-allowed; }
-  button.main { background: var(--g); border-color: var(--g); color: #fff; font-weight: 600; }
+  button.main { background: var(--a); border-color: var(--a); color: #fff; font-weight: 600; }
   button.link { background: none; border: 0; padding: 0; color: var(--a); text-decoration: underline; font-size: .9rem; }
   .row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: .5rem 0; } .row > .grow { flex: 1; min-width: 8rem; }
   .tagline { margin: .3rem 0 .8rem; }
@@ -31,8 +31,8 @@
   .between { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
   .mini { border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: .9rem; background: var(--box); transition: opacity .2s; }
   .mini b { display: block; font-size: .95rem; } .mini span { color: var(--mut); font-size: .82rem; }
-  .mini.auth.on { border-color: var(--a); background: color-mix(in srgb, var(--a) 9%, var(--bg)); }
-  .mini.relay.on { border-color: var(--p); background: color-mix(in srgb, var(--p) 9%, var(--bg)); }
+  .mini.auth.on { border-color: var(--p); background: color-mix(in srgb, var(--p) 9%, var(--bg)); }
+  .mini.relay.on { border-color: var(--g); background: color-mix(in srgb, var(--g) 9%, var(--bg)); }
   .mini.off { opacity: .55; }
   .wire { display: flex; align-items: center; gap: .5rem; justify-content: center; color: var(--mut); font-size: .8rem; height: 30px; }
   .wire::before, .wire::after { content: ''; width: 2px; height: 100%; background: var(--line); }
@@ -49,9 +49,9 @@
   ul.items .t { flex: 1; min-width: 0; overflow-wrap: anywhere; cursor: text; } ul.items input[type=text] { flex: 1; min-width: 0; padding: .2rem .5rem; }
   .swapbtn svg { width: 64px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   ul.items input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 1.3rem; height: 1.3rem; min-width: 1.3rem; padding: 0; margin: 0; border: 2px solid var(--mut); border-radius: 50%; background: transparent; display: grid; place-content: center; cursor: pointer; flex: none; transition: background .12s, border-color .12s; }
-  ul.items input[type=checkbox]:hover { border-color: var(--g); }
+  ul.items input[type=checkbox]:hover { border-color: var(--a); }
   ul.items input[type=checkbox]::after { content: ''; width: .35rem; height: .65rem; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px) scale(0); transition: transform .12s; }
-  ul.items input[type=checkbox]:checked { background: var(--g); border-color: var(--g); }
+  ul.items input[type=checkbox]:checked { background: var(--a); border-color: var(--a); }
   ul.items input[type=checkbox]:checked::after { transform: rotate(45deg) translate(-1px, -1px) scale(1); }
   ul.items input[type=checkbox]:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
   ul.items button.ico { border: 0; background: none; padding: .25rem; color: var(--mut); line-height: 0; } ul.items button.ico:hover { color: var(--r); }
@@ -79,6 +79,7 @@
   .pm ul { margin: 0; padding: 0; list-style: none; } .pm li { position: relative; padding-left: 1.2rem; margin: .25rem 0; font-size: .92rem; line-height: 1.4; }
   .pm .pro li::before { content: '+'; position: absolute; left: .1rem; font-weight: 700; color: var(--g); } .pm .con li::before { content: '\2212'; position: absolute; left: .1rem; font-weight: 700; color: var(--o); }
   .pm a { white-space: nowrap; }
+  .foot { font-size: .78rem; margin-top: 1.2rem; } .foot a { color: inherit; }
   .made { margin-top: 1.4rem; } .cards { display: grid; gap: .6rem; margin: .5rem 0; }
   .card { display: flex; gap: .8rem; align-items: center; padding: .6rem .8rem; border: 1.5px solid var(--line); border-radius: 12px; background: var(--box); color: inherit; text-decoration: none; }
   .card:hover { border-color: var(--o); } .card img { width: 52px; height: 52px; border-radius: 12px; flex: none; }
@@ -186,7 +187,8 @@
         <ul>
           <li>For notes, settings and small records, not large files or heavy writes. <a href="https://github.com/barton-muller/git-as-backend/blob/main/docs/GUIDE.md#limits">Limits</a></li>
           <li>GitHub sign-in needs one small serverless function. <a href="https://github.com/barton-muller/git-as-backend/blob/main/docs/GUIDE.md#2-deploy-the-relay">Relay</a></li>
-          <li>Not encrypted: whoever can read the repo can read the data. <a href="https://github.com/barton-muller/git-as-backend/blob/main/docs/GUIDE.md#security">Security</a></li>
+          <li>Not encrypted in the repo (but could be). <a href="https://github.com/barton-muller/git-as-backend/blob/main/docs/GUIDE.md#security">Security</a></li>
+          <li>Slowish syncs, run in the background: not for apps that must be up to the second, like messaging.</li>
           <li>Users need an account on a git host.</li>
           <li>Sharing between people is only an idea so far. <a href="https://github.com/barton-muller/git-as-backend/blob/main/docs/IDEAS.md">Ideas</a></li>
         </ul></div>
@@ -200,8 +202,9 @@
       <a class="card" href="https://github.com/barton-muller/fitotrack-githubsync"><img src="img/fitotrack.png" alt=""><div><b>FitoTrack with git sync</b><span>A modified FitoTrack that syncs workouts and settings to your repo. It follows the same principles, but uses its own code, not this package.</span></div></a>
     </div>
     <p class="mut">All of them keep their data in a repo you own, each in its own folder.</p>
+    <p class="mut foot"><a href="privacy.html">Privacy</a> · <a href="https://github.com/barton-muller/git-as-backend/blob/main/LICENSE">Licence (MIT)</a> · <a href="https://github.com/barton-muller/git-as-backend/blob/main/SECURITY.md">Security</a> · <a href="https://github.com/barton-muller/git-as-backend">Source</a></p>
   </section>
 </main>
-<script type="module" src="./app.js?v=20261213e"></script>
+<script type="module" src="./app.js?v=20261213f"></script>
 </body>
 </html>
