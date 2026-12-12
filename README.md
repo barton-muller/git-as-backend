@@ -122,6 +122,10 @@ const { files, base } = await syncFiles(store, { files: myFiles, base: myBase })
 
 Errors are the same on every host and say what to do: `Unauthorized`, `NotFound`, `HostUnreachable`, `RateLimited`, `Conflict`, `Unsupported`, and `ApiMismatch` when a host answers in a way an adapter does not expect (the message names the call and the file to fix). Keep the token out of `localStorage` and read the [XSS notes](docs/GUIDE.md#security) first.
 
+## Where this could go
+
+Sharing data between people (a group to-do, a friends-only feed, comments on public content) is not built. [docs/IDEAS.md](docs/IDEAS.md) sorts the options by trust, ease and privacy, and says which of them need a server.
+
 ## Read next
 
 The **[full guide](docs/GUIDE.md)** says what this is good for, how it works in more depth, what every setting means, how to add more sites and domains, how to merge data from several devices, the limits, and what to check when something fails. **[docs/HOSTS.md](docs/HOSTS.md)** is for adding a git host and for keeping all hosts consistent.
