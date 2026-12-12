@@ -69,7 +69,7 @@ export default {
     const u = new URL(request.url);
     if (request.method === 'GET' && u.pathname.replace(/\/+$/, '') === '/return') return sendBack(u, env);
     if (request.method === 'GET' && u.pathname === '/') {
-      return json({ name: 'pages-storage', version: VERSION, configured: !!(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET && origins(env).length) }, 200, '');
+      return json({ name: 'git-as-backend-relay', version: VERSION, configured: !!(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET && origins(env).length) }, 200, '');
     }
     const origin = request.headers.get('Origin') || '';
     const allowed = origins(env).includes(origin);

@@ -65,7 +65,7 @@ check('trailing slash in ALLOWED_ORIGINS tolerated', r.status === 400 && (await 
 
 r = await worker.fetch(new Request('https://relay.example/'), env);
 j = await r.json();
-check('GET / reports name, version and that it is configured', r.status === 200 && j.name === 'pages-storage' && j.version === VERSION && j.configured === true);
+check('GET / reports name, version and that it is configured', r.status === 200 && j.name === 'git-as-backend-relay' && j.version === VERSION && j.configured === true);
 r = await worker.fetch(new Request('https://relay.example/'), {});
 check('GET / says when not configured', (await r.json()).configured === false);
 check('version matches package.json', VERSION === JSON.parse(readFileSync(new URL('./package.json', import.meta.url))).version);

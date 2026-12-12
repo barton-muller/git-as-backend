@@ -103,7 +103,7 @@ The button copies this repo into your GitHub account, deploys it with Cloudflare
 
 Nothing personal is stored in the repo copy. Later pushes to your copy redeploy it and the settings stay. Change a setting in the Worker's *Settings, Variables and Secrets*, and it applies at once.
 
-The deploy gives you the relay's address, such as `https://pages-storage.<you>.workers.dev`. Open it. You should see `{"name":"pages-storage","version":"0.2.0","configured":true}`. `configured: false` means a setting is missing.
+The deploy gives you the relay's address, such as `https://git-as-backend-relay.<you>.workers.dev`. Open it. You should see `{"name":"git-as-backend-relay","version":"0.4.0","configured":true}`. `configured: false` means a setting is missing.
 
 Now go back to the GitHub App and set **Setup URL** to `<relay address>/return`.
 
@@ -136,7 +136,7 @@ import { createClient, Conflict } from 'git-as-backend/client';
 
 const gh = createClient({
   clientId: 'Iv…',
-  relay: 'https://pages-storage.<you>.workers.dev',
+  relay: 'https://git-as-backend-relay.<you>.workers.dev',
   appSlug: 'my-app-slug',
   folder: 'my-app',
 });

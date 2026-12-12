@@ -1,4 +1,4 @@
-name = "pages-storage"
+name = "git-as-backend-relay"
 main = "index.js"
 compatibility_date = "2025-01-01"
 

@@ -5,6 +5,12 @@ While the version is 0.x, a minor bump may change the client API. Pin a tag or c
 
 ## Unreleased
 
+- **Sync without a button:** the demo and the sample apps sync on return to the tab, focus, reconnect, when leaving and every 30 s, and retry after an error. A sync requested during another sync runs afterwards; a result that belongs to a connection that changed is dropped.
+- **GitLab and Codeberg:** a repo you just created is usable at once, even when the host's list does not show it yet.
+- **Demo:** horizontal layout on wide screens, new logo, a visible signing-in state, a clearer "choose a repo" step, a "Try it with a pretend cloud" button in the sign-in block, app cards with logos.
+- **Docs:** file-size limits per host as documented by each, relay Worker renamed `git-as-backend-relay`.
+- **Relay:** `GET /` reports `git-as-backend-relay`.
+
 - **Faster sync:** a sync on an unchanged repo is one request; an edit is 4 on GitHub, 3 on GitLab, 2 on Forgejo (was 9-10). Git blob ids are computed locally, GitHub lists files in one call, the commit precheck is skipped when the head was just read.
 - **Relay on any host:** `docs/RELAY.md`, with Node and AWS Lambda adapters in `examples/relay/`.
 - **Sign-in UI:** the access-token form opens inside its own button.
@@ -22,7 +28,7 @@ While the version is 0.x, a minor bump may change the client API. Pin a tag or c
 
 ## Rename
 
-The project was called pages-storage. It is now **git-as-backend**: the package name, the repo and the demo address changed. GitHub redirects the old repo address. Import paths change from `pages-storage/...` to `git-as-backend/...`. The relay, its GitHub App and the Worker name are unchanged.
+The project is now called **git-as-backend**: the package name, the repo and the demo address changed. GitHub redirects the old repo address. Import paths changed accordingly. A relay you deployed earlier keeps working under its old Worker name; the template's new default name is `git-as-backend-relay`, and `GET /` reports that name once redeployed.
 
 ## 0.3.0
 
