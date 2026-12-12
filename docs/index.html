@@ -86,9 +86,7 @@
     .cards { grid-template-columns: repeat(3, 1fr); }
     .flow .between { grid-template-columns: 1fr; }
   }
-  .pick { border: 2px solid var(--o); border-radius: 12px; padding: .7rem .8rem; background: color-mix(in srgb, var(--o) 10%, var(--bg)); margin-bottom: .6rem; }
-  .pick p { margin: 0 0 .5rem; } .pick .pick-step { color: var(--o); font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; }
-  .pick .repolist button { border-color: var(--o); font-weight: 600; }
+  .repolist button .sel { margin-left: auto; display: inline-flex; align-items: center; gap: .25rem; color: var(--g); font-weight: 600; font-size: .85rem; } .repolist button .sel svg { width: 16px; height: 16px; }
   .wait { display: flex; align-items: center; gap: .7rem; padding: 1.2rem .4rem; font-weight: 600; }
   .spinner { width: 1.2rem; height: 1.2rem; border: 3px solid var(--g); border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; flex: none; }
   [hidden] { display: none !important; }
@@ -133,9 +131,8 @@
     </div>
 
     <div id="cloud-in" hidden>
-      <div id="pick" class="pick" hidden>
-        <p class="pick-step"><b>One more step</b></p>
-        <p><span id="pick-who"></span> Choose the repo that will hold your data. Nothing is saved until you do.</p>
+      <div id="pick" hidden>
+        <p><span id="pick-who"></span> <b>Next: choose a repo for your data.</b></p>
         <div id="repo-list" class="repolist"></div>
         <div class="actgrid">
           <button id="install" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add existing</span></button>
@@ -178,6 +175,6 @@
     <p class="mut">All of them keep their data in a repo you own, each in its own folder.</p>
   </section>
 </main>
-<script type="module" src="./app.js?v=20261212b"></script>
+<script type="module" src="./app.js?v=20261212c"></script>
 </body>
 </html>

@@ -106,8 +106,9 @@ async function fillRepos() {
   return repoList;
 }
 const folderIcon = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'i'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'); s.append(p); return s; };
+const selectChip = () => { const c = el('span', { className: 'sel' }, 'Select'); c.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'); return c; };
 function renderRepoList() {
-  $('repo-list').replaceChildren(...repoList.map((r) => { const b = el('button', { type: 'button' }, folderIcon(), r.full); b.onclick = () => pickRepo(r); return b; }),
+  $('repo-list').replaceChildren(...repoList.map((r) => { const b = el('button', { type: 'button' }, folderIcon(), r.full, selectChip()); b.onclick = () => pickRepo(r); return b; }),
     ...(repoList.length ? [] : [el('p', { className: 'mut', textContent: 'No repos yet. Press New.' })]));
 }
 
@@ -237,8 +238,8 @@ function render() {
   const pre = $('raw-text');
   const real = mode === 'public' ? shown?.text : remoteText;
   $('json-name').textContent = mode === 'public' ? shown?.path ?? 'a file in the repo' : `${FOLDER}/${FILE}`;
-  $('json-sub').textContent = mode === 'public' ? '' : connected ? (label() ? `in ${label()}` : 'waiting for you to choose a repo') : 'not stored yet, this is what would be';
-  pre.textContent = real ?? (mode === 'public' ? 'Pick a file above.' : connected ? (mode === 'account' && !repoInfo ? '(choose a repo above and this is where the list will be saved)' : '(the file is not in the repo yet)') : serialise(items));
+  $('json-sub').textContent = mode === 'public' ? '' : connected ? (label() ? `in ${label()}` : '') : 'not stored yet, this is what would be';
+  pre.textContent = real ?? (mode === 'public' ? 'Pick a file above.' : connected ? (mode === 'account' && !repoInfo ? '(choose a repo first)' : '(the file is not in the repo yet)') : serialise(items));
   pre.classList.toggle('dim', real == null && mode !== 'public');
 }
 
@@ -396,5 +397,5 @@ if (mode === 'account') loginName = (await auth.login().catch(() => '')) || '';
 waiting = '';
 render();
 if (mode === 'public' && remote) showPublic();
-else if (mode === 'account' && !remote) say(publicError || 'Signed in. Set up a private app-data repo, or pick one you have.', !!publicError);
+else if (mode === 'account' && !remote) say(publicError || '', !!publicError);
 else if (writable() && (dirty || !base)) sync();
