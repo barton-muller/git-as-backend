@@ -124,7 +124,7 @@ Errors are the same on every host and say what to do: `Unauthorized`, `NotFound`
 
 ## Where this could go
 
-Sharing data between people (a group to-do, a friends-only feed, comments on public content) is not built. [docs/IDEAS.md](docs/IDEAS.md) sorts the options by trust, ease and privacy, and says which of them need a server.
+Sharing data between people (a group to-do, a friends-only feed, comments on public content) is not built. [docs/IDEAS.md](docs/IDEAS.md) lists ideas, with the trade-offs of each in trust, ease and privacy.
 
 ## Read next
 
