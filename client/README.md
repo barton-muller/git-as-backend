@@ -2,7 +2,7 @@
 
 `ghstore.js` is the browser side of the relay: sign in with GitHub, then read and write files in the repos the person chose. About 120 lines, no dependencies, no build step. Copy it into your site.
 
-The demo page is [`docs/index.html`](../docs/index.html) with [`docs/app.js`](../docs/app.js): a list that is kept on the device and synced to a git repo with `syncFiles()`, with GitHub sign-in, token connections to other hosts, a public read-only view and an offline demo. Copy it with `ghstore.js`, `store.js`, `merge.js` and the `hosts/` folder onto a site whose origin is in the relay's `ALLOWED_ORIGINS`, fill in the three public values at the top of `app.js`, and open it.
+The demo page is [`docs/demo/index.html`](../docs/demo/index.html) with [`docs/demo/app.js`](../docs/demo/app.js): a list that is kept on the device and synced to a git repo with `syncFiles()`, with GitHub sign-in, token connections to other hosts, a public read-only view and an offline demo. Copy it with `ghstore.js`, `store.js`, `merge.js` and the `hosts/` folder onto a site whose origin is in the relay's `ALLOWED_ORIGINS`, fill in the three public values at the top of `app.js`, and open it.
 
 ## Use
 

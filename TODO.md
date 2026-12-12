@@ -2,7 +2,7 @@
 
 ## Release and packaging
 - Done: changelog, CI (`.github/workflows/test.yml`), SECURITY.md, CONTRIBUTING.md, relay Worker template renamed `git-as-backend-relay`, repo description and topics.
-- Your deployed Worker keeps its old name; `GET /` reports the new name only after a redeploy. The demo's relay address and GitHub App slug in `docs/app.js` are your real, existing ones.
+- Your deployed Worker keeps its old name; `GET /` reports the new name only after a redeploy. The demo's relay address and GitHub App slug in `docs/demo/app.js` are your real, existing ones.
 - [ ] v0.5.0 prepared (version, changelog, publish workflow). Publish once by hand (`npm publish --access public`), then add the trusted publisher on npmjs.com (repo `barton-muller/git-as-backend`, workflow `publish.yml`) and tag `v*` for later releases.
 - [ ] Point Go Find Yourself and PlanHD at the tag instead of commit `5213381` (`git+https://github.com/barton-muller/git-as-backend.git#v0.5.0`; keep the lockfile on https, not ssh).
 - [ ] npm: `git-as-backend` is free on the registry (404 today). Once your account works: `npm pack --dry-run` looks right (42 files, 65 kB, includes auth, oauth, signin-ui and all hosts), then `npm publish --provenance --access public` from CI or your machine.
