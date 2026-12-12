@@ -5,7 +5,7 @@
   "description": "Let a static site store its data in the visitor's own git repo: GitHub, GitLab, Codeberg, Forgejo, Gitea. No backend of your own.",
   "scripts": {
     "test": "node test.mjs && node client/test.mjs && node client/demo.test.mjs && node client/merge.test.mjs && node client/hosts.test.mjs && node client/oauth.test.mjs && node client/auth.test.mjs && node client/connect-ui.test.mjs && node client/demo-ui.test.mjs",
-    "sync-docs": "cp client/ghstore.js client/conflict.js client/merge.js client/store.js client/demo.js client/oauth.js client/auth.js client/signin-ui.js client/connect-ui.js docs/demo/ && mkdir -p docs/demo/hosts && cp client/hosts/*.js docs/demo/hosts/",
+    "sync-demo": "cp client/ghstore.js client/conflict.js client/merge.js client/store.js client/demo.js client/oauth.js client/auth.js client/signin-ui.js client/connect-ui.js demo/ && mkdir -p demo/hosts && cp client/hosts/*.js demo/hosts/",
     "deploy": "wrangler deploy",
     "live-check": "node scripts/live-check.mjs"
   },

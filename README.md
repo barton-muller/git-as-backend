@@ -2,7 +2,7 @@
 
 **Remote storage for web apps, using the user's own git repo as the backend. GitHub, GitLab, Codeberg or Forgejo. No server to run.** Your page reads and writes files in a git repo the person owns, on GitHub, GitLab, Codeberg or any Forgejo or Gitea server. No server, no database, no passwords. The data stays with its owner, with history, diffs and revert.
 
-[![Live demo](https://img.shields.io/badge/live%20demo-try%20it-24837b)](https://barton-muller.github.io/git-as-backend/demo/)
+[![Live demo](https://img.shields.io/badge/live%20demo-try%20it-24837b)](https://barton-muller.github.io/git-as-backend/)
 [![Tests](https://github.com/barton-muller/git-as-backend/actions/workflows/test.yml/badge.svg)](https://github.com/barton-muller/git-as-backend/actions/workflows/test.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)
@@ -47,7 +47,7 @@ One GitHub App and one relay serve every site you list. All pages under one GitH
 
 **Size limit:** it suits settings, notes, plans and small records, not large images, uploads or heavy write traffic: every save is a commit that re-sends the changed files. `syncFiles` goes through the git data APIs, so the 1 MB limit of GitHub's Contents API does not apply to it. More in [Limits](docs/GUIDE.md#limits).
 
-**[Try the live demo](https://barton-muller.github.io/git-as-backend/).** The page is laid out like the diagram: a small list on the device, the sign-in pages and relay it would use, your repo with the sign-in buttons, and the exact `list.json` that ends up stored there. Try it with a pretend cloud (no account, with a button that simulates a second device), sign in with GitHub, GitLab or Codeberg, paste an access token, or open a public repo read-only. The source is [`docs/demo/index.html`](docs/demo/index.html) and [`docs/demo/app.js`](docs/demo/app.js).
+**[Try the live demo](https://barton-muller.github.io/git-as-backend/).** The page is laid out like the diagram: a small list on the device, the sign-in pages and relay it would use, your repo with the sign-in buttons, and the exact `list.json` that ends up stored there. Try it with a pretend cloud (no account, with a button that simulates a second device), sign in with GitHub, GitLab or Codeberg, paste an access token, or open a public repo read-only. The source is [`demo/index.html`](demo/index.html) and [`demo/app.js`](demo/app.js).
 
 ## How this was built
 
@@ -149,7 +149,7 @@ The **[full guide](docs/GUIDE.md)** says what this is good for, how it works in 
 | `client/demo.js` | The same interface as the client over `localStorage`, for demos and tests |
 | `client/testing/` | Fake servers for every host and the conformance suite that all adapters must pass |
 | `scripts/live-check.mjs` | Runs the adapter calls against a real repo |
-| `docs/demo/` | The example app. GitHub Pages serves the `docs/` folder, so it is also the live site at `/demo/` (`docs/index.html` redirects there) |
+| `demo/` | The example app. A GitHub Actions workflow (`.github/workflows/pages.yml`) publishes this folder as the live site |
 | `examples/pages-home` | A home page that forwards after install, for setups without `/return` |
 | `docs/GUIDE.md`, `docs/HOSTS.md`, `docs/*.svg` | The guide, the host contract and the diagram |
 

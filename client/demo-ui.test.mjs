@@ -1,4 +1,4 @@
-// Browser test of the demo page (docs/demo/) through its real UI: pretend cloud, token form, GitHub sign-in with a mocked relay and API,
+// Browser test of the demo page (demo/) through its real UI: pretend cloud, token form, GitHub sign-in with a mocked relay and API,
 // New repo, Change repo, Sign out. Needs Playwright; skipped when it is not installed.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -11,7 +11,7 @@ try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch { c
 
 let failed = 0;
 const check = (name, ok) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}`); if (!ok) failed++; };
-const root = fileURLToPath(new URL('../docs/demo/', import.meta.url));
+const root = fileURLToPath(new URL('../demo/', import.meta.url));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const server = createServer(async (req, res) => {
   const p = normalize(new URL(req.url, 'http://x').pathname).replace(/^(\.\.[/\\])+/, '');
