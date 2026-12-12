@@ -1,6 +1,6 @@
 # git-as-backend
 
-**Remote storage for web apps, using the user's own git repo as the backend. GitHub, GitLab, Codeberg or Forgejo. No server to run.** Your page reads and writes files in a git repo the person owns, on GitHub, GitLab, Codeberg or any Forgejo or Gitea server. No server, no database, no passwords. The data stays with its owner, with history, diffs and revert.
+**Remote storage for web apps, using the user's own git repo as the backend. GitHub, GitLab or Codeberg with single-click sign-in. No server to run.** Your page reads and writes files in a git repo the person owns (any Forgejo or Gitea server works too). No database, no passwords. The data stays with its owner, with history, diffs and revert.
 
 [![Live demo](https://img.shields.io/badge/live%20demo-try%20it-24837b)](https://barton-muller.github.io/git-as-backend/)
 [![Tests](https://github.com/barton-muller/git-as-backend/actions/workflows/test.yml/badge.svg)](https://github.com/barton-muller/git-as-backend/actions/workflows/test.yml)

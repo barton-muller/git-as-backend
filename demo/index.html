@@ -7,9 +7,9 @@
 <title>git-as-backend demo</title>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <style>
-  :root { --bg:#fffcf0; --fg:#100f0f; --mut:#6f6e69; --line:#d7d3c4; --box:#f2f0e5; --a:#205ea6; --g:#66800b; --r:#af3029; --o:#bc5215; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#100f0f; --fg:#cecdc3; --mut:#878580; --line:#343331; --box:#1c1b1a; --a:#4385be; --g:#879a39; --r:#d14d41; --o:#da702c; } }
-  :root { --gab-line: var(--line); --gab-field: var(--bg); --gab-accent: var(--g); --gab-mute: var(--mut); --gab-error: var(--r); --gab-ink: var(--fg); }
+  :root { --bg:#fffcf0; --fg:#100f0f; --mut:#6f6e69; --line:#d7d3c4; --box:#f2f0e5; --a:#205ea6; --g:#66800b; --r:#af3029; --o:#bc5215; --p:#5e409d; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#100f0f; --fg:#cecdc3; --mut:#878580; --line:#343331; --box:#1c1b1a; --a:#4385be; --g:#879a39; --r:#d14d41; --o:#da702c; --p:#8b7ec8; } }
+  :root { --gab-line: var(--line); --gab-field: var(--bg); --gab-accent: var(--o); --gab-mute: var(--mut); --gab-error: var(--r); --gab-ink: var(--fg); }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; }
   main { max-width: 38rem; margin: 0 auto; padding: 20px 16px 64px; }
@@ -27,12 +27,12 @@
 
   /* the three tiers mirror docs/how-it-works.svg: local is blue, the relay orange, the repo green */
   .tier { border: 1.8px solid var(--c); border-radius: 14px; padding: 12px 14px; background: color-mix(in srgb, var(--c) 9%, var(--bg)); }
-  .local { --c: var(--a); } .cloud { --c: var(--g); }
+  .local { --c: var(--a); } .cloud { --c: var(--o); }
   .between { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
   .mini { border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: .9rem; background: var(--box); transition: opacity .2s; }
   .mini b { display: block; font-size: .95rem; } .mini span { color: var(--mut); font-size: .82rem; }
   .mini.auth.on { border-color: var(--a); background: color-mix(in srgb, var(--a) 9%, var(--bg)); }
-  .mini.relay.on { border-color: var(--o); background: color-mix(in srgb, var(--o) 9%, var(--bg)); }
+  .mini.relay.on { border-color: var(--p); background: color-mix(in srgb, var(--p) 9%, var(--bg)); }
   .mini.off { opacity: .55; }
   .wire { display: flex; align-items: center; gap: .5rem; justify-content: center; color: var(--mut); font-size: .8rem; height: 30px; }
   .wire::before, .wire::after { content: ''; width: 2px; height: 100%; background: var(--line); }
@@ -65,19 +65,25 @@
   .spin svg.i { animation: spin 1s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .spin svg.i { animation-duration: 3s; } }
   .grow { flex: 1; }
-  .conn { display: flex; gap: .7rem; align-items: center; } .conn .big svg.i { width: 28px; height: 28px; color: var(--g); }
-  .conn-sync { display: flex; align-items: center; gap: .4rem; font-size: .88rem; margin: .3rem 0 .6rem; } .conn-sync svg.i { color: var(--g); width: 16px; }
+  .conn { display: flex; gap: .7rem; align-items: center; } .conn .big svg.i { width: 28px; height: 28px; color: var(--o); }
+  .conn-sync { display: flex; align-items: center; gap: .4rem; font-size: .88rem; margin: .3rem 0 .6rem; } .conn-sync svg.i { color: var(--o); width: 16px; }
   .actgrid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; } .actgrid button { display: flex; align-items: center; justify-content: center; gap: .4rem; }
   button.danger { color: var(--r); border-color: var(--r); }
   .repolist { display: grid; gap: .5rem; margin: .4rem 0 .6rem; } .repolist button { text-align: left; display: flex; align-items: center; gap: .5rem; } #pick .actgrid { grid-template-columns: 1fr 1fr; } #pick-out { grid-column: 1 / -1; }
   .actgrid .wide { grid-column: 1 / -1; }
   .actgrid button { white-space: nowrap; min-width: 0; }
   .brand { display: flex; align-items: center; gap: .7rem; margin: 0 0 .2rem; } .brand img { height: 44px; width: auto; }
+  .why { margin-top: 1.4rem; } .pm { display: grid; gap: .6rem; }
+  .pm > div { border: 1.5px solid var(--line); border-radius: 12px; padding: .6rem .9rem; background: var(--box); }
+  .pm b { display: block; margin-bottom: .2rem; } .pm .pro b { color: var(--g); } .pm .con b { color: var(--o); }
+  .pm ul { margin: 0; padding: 0; list-style: none; } .pm li { position: relative; padding-left: 1.2rem; margin: .25rem 0; font-size: .92rem; line-height: 1.4; }
+  .pm .pro li::before { content: '+'; position: absolute; left: .1rem; font-weight: 700; color: var(--g); } .pm .con li::before { content: '\2212'; position: absolute; left: .1rem; font-weight: 700; color: var(--o); }
+  .pm a { white-space: nowrap; }
   .made { margin-top: 1.4rem; } .cards { display: grid; gap: .6rem; margin: .5rem 0; }
   .card { display: flex; gap: .8rem; align-items: center; padding: .6rem .8rem; border: 1.5px solid var(--line); border-radius: 12px; background: var(--box); color: inherit; text-decoration: none; }
-  .card:hover { border-color: var(--g); } .card img { width: 52px; height: 52px; border-radius: 12px; flex: none; }
+  .card:hover { border-color: var(--o); } .card img { width: 52px; height: 52px; border-radius: 12px; flex: none; }
   .card b { display: block; } .card span { color: var(--mut); font-size: .88rem; line-height: 1.35; display: block; }
-  .store { border: 1.8px dashed var(--g); border-radius: 10px; padding: 8px 10px; margin-top: .8rem; background: var(--bg); } .store h2 { margin-bottom: .2rem; font-size: .92rem; } .store pre { border: 0; padding: .2rem 0; max-height: 12rem; }
+  .store { border: 1.8px dashed var(--o); border-radius: 10px; padding: 8px 10px; margin-top: .8rem; background: var(--bg); } .store h2 { margin-bottom: .2rem; font-size: .92rem; } .store pre { border: 0; padding: .2rem 0; max-height: 12rem; }
   .mid { display: contents; } .wire i { display: none; }
   @media (min-width: 980px) {
     main { max-width: 66rem; padding-left: 3rem; padding-right: 3rem; }
@@ -88,12 +94,12 @@
     .mid .wire::before, .mid .wire::after { display: none; }
     .mid .wire i { display: block; background: linear-gradient(var(--mut), var(--mut)) center / 100% 2px no-repeat; }
     .mid .wire span { position: absolute; left: -.4rem; right: -.4rem; bottom: calc(100% + .35rem); text-align: center; font-size: .72rem; line-height: 1.25; padding: 0; }
-    .cards { grid-template-columns: repeat(3, 1fr); }
+    .cards { grid-template-columns: repeat(3, 1fr); } .pm { grid-template-columns: 1fr 1fr; }
     .mid .between { grid-template-columns: 1fr; }
   }
-  .repolist button .sel { margin-left: auto; display: inline-flex; align-items: center; gap: .25rem; color: var(--g); font-weight: 600; font-size: .85rem; } .repolist button .sel svg { width: 16px; height: 16px; }
+  .repolist button .sel { margin-left: auto; display: inline-flex; align-items: center; gap: .25rem; color: var(--o); font-weight: 600; font-size: .85rem; } .repolist button .sel svg { width: 16px; height: 16px; }
   .wait { display: flex; align-items: center; gap: .7rem; padding: 1.2rem .4rem; font-weight: 600; }
-  .spinner { width: 1.2rem; height: 1.2rem; border: 3px solid var(--g); border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; flex: none; }
+  .spinner { width: 1.2rem; height: 1.2rem; border: 3px solid var(--o); border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; flex: none; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -164,6 +170,28 @@
     </div>
   </section>
   </div>
+  <section class="why">
+    <h2>Is it for you?</h2>
+    <div class="pm">
+      <div class="pro"><b>Good</b>
+        <ul>
+          <li>No backend to run or pay for. <a href="https://github.com/barton-muller/git-as-backend/blob/main/docs/GUIDE.md#what-problem-this-solves">Why</a></li>
+          <li>People own their data: plain files with history, diffs and revert.</li>
+          <li>One-click sign-in on GitHub, GitLab or Codeberg. <a href="https://github.com/barton-muller/git-as-backend/blob/main/docs/GUIDE.md#one-sign-in-for-github-gitlab-and-codeberg">How</a></li>
+          <li>Local first. Edits from several devices merge. <a href="https://github.com/barton-muller/git-as-backend/blob/main/docs/GUIDE.md#merging-and-other-git-hosts">Rules</a></li>
+          <li>AI agents can edit the same files.</li>
+          <li>About 10 KB gzipped, no dependencies.</li>
+        </ul></div>
+      <div class="con"><b>Trade-offs</b>
+        <ul>
+          <li>For notes, settings and small records, not large files or heavy writes. <a href="https://github.com/barton-muller/git-as-backend/blob/main/docs/GUIDE.md#limits">Limits</a></li>
+          <li>GitHub sign-in needs one small serverless function. <a href="https://github.com/barton-muller/git-as-backend/blob/main/docs/GUIDE.md#2-deploy-the-relay">Relay</a></li>
+          <li>Not encrypted: whoever can read the repo can read the data. <a href="https://github.com/barton-muller/git-as-backend/blob/main/docs/GUIDE.md#security">Security</a></li>
+          <li>Users need an account on a git host.</li>
+          <li>Sharing between people is only an idea so far. <a href="https://github.com/barton-muller/git-as-backend/blob/main/docs/IDEAS.md">Ideas</a></li>
+        </ul></div>
+    </div>
+  </section>
   <section class="made">
     <h2>Pages built with it</h2>
     <div class="cards">
@@ -174,6 +202,6 @@
     <p class="mut">All of them keep their data in a repo you own, each in its own folder.</p>
   </section>
 </main>
-<script type="module" src="./app.js?v=20261213d"></script>
+<script type="module" src="./app.js?v=20261213e"></script>
 </body>
 </html>
