@@ -59,7 +59,7 @@ Only needed for "Sign in with GitHub". For tokens, skip to [Any host, with a tok
    [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/barton-muller/git-as-backend)
 3. **Add it to your app.**
    ```
-   npm install git+https://github.com/barton-muller/git-as-backend.git#v0.3.0
+   npm install git-as-backend
    ```
    ```js
    import { createClient } from 'git-as-backend/client';
@@ -107,7 +107,7 @@ Register the app on the host as **not confidential**, with your redirect address
 ## Any host, with a token
 
 ```
-npm install git+https://github.com/barton-muller/git-as-backend.git#v0.3.0
+npm install git-as-backend
 ```
 ```js
 import { storeFromUrl } from 'git-as-backend/store';

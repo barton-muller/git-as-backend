@@ -3,7 +3,7 @@
 Versions follow [semver](https://semver.org/). `package.json` holds the version, and the Worker reports it at `GET /`.
 While the version is 0.x, a minor bump may change the client API. Pin a tag or commit in your app.
 
-## Unreleased
+## 0.5.0
 
 - Browser tests (`client/connect-ui.test.mjs`, `client/demo-ui.test.mjs`) cover the connect panel and the demo page through the real UI. They need Playwright and skip without it.
 
