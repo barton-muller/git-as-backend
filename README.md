@@ -58,6 +58,12 @@ Most of the code was written by Claude, an AI assistant, from the author's instr
 
 This builds on ideas from others: [unhosted](https://unhosted.org/) and [remoteStorage](https://remotestorage.io/) for user-owned storage from static apps, [StackEdit](https://github.com/benweet/stackedit) and [Decap CMS](https://decapcms.org/) for editing git-hosted files from a browser, and Obsidian's git sync plugins for note vaults. git-as-backend aims to be a small reusable library across several git hosts, with sign-in scoped to the repos a person picks.
 
+## Beyond git
+
+The store interface is small: read, list, and write files with a conflict check. Other storage fits it too. Dropbox (app-folder scope, PKCE, no relay), OneDrive and the remoteStorage protocol (WebFinger discovery, bearer token, ETags) look straightforward to adapt. Google Drive is harder in a pure browser because token renewal needs a relay. These are my reading of their docs, not tested.
+
+This repo stays git-only on purpose. Git gives history, no vendor lock-in, a self-hostable server, and files an AI agent can edit with ordinary tools. Those are the reasons to build on it, and file stores lose them. If you build an adapter for another store, go ahead: the store contract in `client/store.js` is the place to start.
+
 ## Set up the GitHub sign-in
 
 Only needed for "Sign in with GitHub". For tokens, skip to [Any host, with a token](#any-host-with-a-token).
