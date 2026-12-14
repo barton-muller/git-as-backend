@@ -29,6 +29,7 @@ const CSS = `
 @keyframes gab-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .gab-spinner { animation-duration: 3s; } }
 .gab-repos { display: grid; gap: 6px; }
+.gab-repos[hidden] { display: none; }
 .gab-repo, .gab-act { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 12px; border-radius: var(--gab-radius, 10px); border: 1px solid var(--gab-line, #cfccbd); background: var(--gab-field, transparent); color: var(--gab-ink, inherit); font: inherit; text-align: left; cursor: pointer; text-decoration: none; }
 .gab-repo:hover, .gab-act:hover { border-color: var(--gab-accent, #24837b); }
 .gab-repo svg, .gab-act svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }

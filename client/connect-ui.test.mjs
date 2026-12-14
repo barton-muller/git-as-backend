@@ -83,6 +83,7 @@ check('Select calls onChoose with via select', await page.evaluate(() => chosen.
 // New shows a name field with app-data and a tick; nothing is created until the tick
 await set(() => { st.repos = []; st.calls.length = 0; panel.refresh(); });
 await page.waitForSelector('.gab-note');
+check('the name field is hidden until New is pressed', !(await page.getByLabel('Repo name').isVisible()));
 await page.getByRole('button', { name: 'New' }).click();
 check('New opens a name field that says app-data', (await page.getByLabel('Repo name').inputValue()) === 'app-data' && (await page.getByRole('button', { name: 'Create this repo' }).isVisible()));
 check('nothing is created before the tick', await page.evaluate(() => !st.calls.some((c) => c.startsWith('create:'))));
