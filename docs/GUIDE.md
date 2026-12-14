@@ -222,6 +222,24 @@ In React, mount it into a ref in an effect, as for `createSignIn`.
 
 A host with no client ID gets no button. The block takes its colours from `--gab-*` CSS variables (`--gab-btn-bg`, `--gab-btn-ink`, `--gab-line`, `--gab-ink`, `--gab-mute`, `--gab-field`, `--gab-accent`, `--gab-error`, `--gab-radius`), so it can match your app.
 
+### Your own design system: `createConnectModel`
+
+`createConnect()` draws its own DOM. An app that has a design system (Material, Bootstrap, its own) can draw the same screen with its own components. `createConnectModel()` (`git-as-backend/connect-model`) is that screen with the DOM taken out: the state and the steps, the same for every app.
+
+```js
+import { createConnectModel } from 'git-as-backend/connect-model';
+
+const model = createConnectModel({ auth, onInstall: rememberReturn });
+model.subscribe(() => render(model.state));   // phase, providers, provider, login, repos, busy, error, installUrl
+await model.refresh();                        // read the sign-in, then the repos
+
+model.signIn('github');                       // leaves for the host
+const made = await model.create('app-data');  // { repo, created, existing }, or null with the reason in state.error
+model.signOut();
+```
+
+In React, use `useSyncExternalStore(model.subscribe, () => model.state)`. Choosing a repo is the app's call, because it decides what to store and where.
+
 The steps to register the apps on GitHub, GitLab and Codeberg, and to create access tokens, are in [Registering sign-in apps and creating tokens](OAUTH-APPS.md).
 
 ## Several sites and domains

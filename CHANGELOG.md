@@ -5,6 +5,8 @@ While the version is 0.x, a minor bump may change the client API. Pin a tag or c
 
 ## 0.5.0
 
+- `git-as-backend/connect-model`: the connect screen's state and steps with no DOM (`createConnectModel`), for apps that draw the screen with their own design system. `createConnect()` keeps working.
+- `connect-ui`: the new-repo name field stays hidden until New is pressed, without relying on an app-wide `[hidden]` rule.
 - Browser tests (`client/connect-ui.test.mjs`, `client/demo-ui.test.mjs`) cover the connect panel and the demo page through the real UI. They need Playwright and skip without it.
 
 - **New repo name:** in `createConnect`, New opens a text field with `app-data` (or `repoName`) and a tick button, so the person confirms or changes the name before anything is created.
