@@ -3,6 +3,11 @@
 Versions follow [semver](https://semver.org/). `package.json` holds the version, and the Worker reports it at `GET /`.
 While the version is 0.x, a minor bump may change the client API. Pin a tag or commit in your app.
 
+## 0.5.3
+
+- **Relay:** `VERSION` moved from a named export (`export const VERSION`) onto the default-exported handler object (`relay.VERSION`). `GET /` still reports it the same way. The named export made `wrangler dev`/deploy fail on current workerd ("Incorrect type for map entry 'VERSION': the provided value is not of type 'function or ExportedHandler'"). Anything importing `VERSION` directly from `index.js` needs `const { VERSION } = relay` instead.
+- **`storeFromUrl`/`createStore`:** `allowInsecureLocal: true` accepts `http://` addresses, but only for `localhost`, `127.0.0.1` or `[::1]` — for testing against a local Forgejo/Gitea, never for a real repo. `kind` (e.g. `{ kind: 'forgejo' }`) skips host detection and uses that adapter directly, since a local dev server may not answer the usual probe the way the real host does. Both default off/unset; a starter app would pass them only from its own dev-only flag.
+
 ## 0.5.2
 
 - **GitHub adapter:** sends a `User-Agent` header. GitHub's API refuses requests with none (403, "forbidden by administrative rules"); browsers always set one and ignore any value given here, but server-side runtimes (Node, Cloudflare Workers) send none unless the adapter does. Found running git-as-backend-central (a Worker) against the real GitHub API.

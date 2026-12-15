@@ -32,6 +32,17 @@ test('parseRepoUrl: the address as copied for git clone', () => {
   assert.equal(parseRepoUrl('not a url'), null);
 });
 
+test('parseRepoUrl: http:// only for a local test host, only with allowInsecureLocal', () => {
+  assert.equal(parseRepoUrl('http://localhost:3000/me/data'), null);
+  assert.equal(parseRepoUrl('http://localhost:3000/me/data', { allowInsecureLocal: true }).host, 'localhost');
+  assert.equal(parseRepoUrl('http://127.0.0.1:3000/me/data', { allowInsecureLocal: true }).host, '127.0.0.1');
+  assert.equal(parseRepoUrl('http://[::1]:3000/me/data', { allowInsecureLocal: true }).host, '[::1]');
+  // allowInsecureLocal does not open the door for any http host, only loopback ones
+  assert.equal(parseRepoUrl('http://example.com/me/data', { allowInsecureLocal: true }), null);
+  // https still works as always when the option is on
+  assert.equal(parseRepoUrl('https://github.com/me/data', { allowInsecureLocal: true }).host, 'github.com');
+});
+
 test('detectHost: known hosts need no request, others are probed, unknown ones are said so', async () => {
   const never = async () => { throw new Error('no request expected'); };
   assert.equal((await detectHost(parseRepoUrl('https://github.com/a/b'), never)).id, 'github');
@@ -61,6 +72,16 @@ test('storeFromUrl: the host picks the adapter, the default branch is looked up,
     await assert.rejects(() => storeFromUrl(url, { token: 'T', fetch: server.fetch }), /write/);
   }
   await assert.rejects(() => storeFromUrl('https://github.com/me/data', {}), /token/);
+});
+
+test('storeFromUrl: kind skips detection, allowInsecureLocal permits http:// on a loopback host (for a local Forgejo/Gitea)', async () => {
+  const server = fakes.forgejo('me/data', 'http://localhost:3000');
+  server.seed({ 'a.txt': 'A' });
+  // without allowInsecureLocal, the http:// address is refused before any request is made
+  await assert.rejects(() => storeFromUrl('http://localhost:3000/me/data.git', { token: 'T', fetch: server.fetch, kind: 'forgejo' }), /address/);
+  const store = await storeFromUrl('http://localhost:3000/me/data.git', { token: 'T', fetch: server.fetch, kind: 'forgejo', allowInsecureLocal: true });
+  assert.equal(store.host, 'forgejo');
+  assert.deepEqual(Object.keys((await store.fetch()).files), ['a.txt']);
 });
 
 test('storeFromUrl: a token inside the address works; GitLab allows subgroups, the others do not', async () => {

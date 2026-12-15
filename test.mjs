@@ -1,5 +1,6 @@
 // Run: node worker/test.mjs   (needs Node 18+; GitHub is mocked)
-import worker, { VERSION } from './index.js';
+import worker from './index.js';
+const { VERSION } = worker;
 import { readFileSync, readdirSync } from 'node:fs';
 
 const env = { GITHUB_CLIENT_ID: 'Iv1.public', GITHUB_CLIENT_SECRET: 'shh', ALLOWED_ORIGINS: 'https://me.github.io, http://localhost:5173' };

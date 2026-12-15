@@ -17,9 +17,6 @@
 //   ALLOWED_ORIGINS       comma-separated site origins that may call this relay
 // Each can be a variable or a secret; see .dev.vars.example.
 
-// Keep in step with package.json (a test checks it). GET / reports it, so you can see which version a Worker runs.
-export const VERSION = '0.5.2';
-
 const TOKEN_URL = 'https://github.com/login/oauth/access_token';
 
 const origins = (env) => (env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean);
@@ -65,11 +62,14 @@ function sendBack(url, env) {
 }
 
 export default {
+  // Keep in step with package.json (a test checks it). GET / reports it, so you can see which version a Worker runs.
+  VERSION: '0.5.3',
+
   async fetch(request, env) {
     const u = new URL(request.url);
     if (request.method === 'GET' && u.pathname.replace(/\/+$/, '') === '/return') return sendBack(u, env);
     if (request.method === 'GET' && u.pathname === '/') {
-      return json({ name: 'git-as-backend-relay', version: VERSION, configured: !!(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET && origins(env).length) }, 200, '');
+      return json({ name: 'git-as-backend-relay', version: this.VERSION, configured: !!(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET && origins(env).length) }, 200, '');
     }
     const origin = request.headers.get('Origin') || '';
     const allowed = origins(env).includes(origin);

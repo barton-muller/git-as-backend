@@ -17,13 +17,17 @@ import { createGitStore } from './store.js';
 // Order matters for hosts we have to probe: GitLab first, because its /api/v4/version answer is the more specific.
 export const hosts = { github, gitlab, forgejo };
 
+const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
 // The address of a repo as people copy it for git clone: https://host/group/name(.git), optionally with a token in front
-// (https://token@host/group/name.git).
-export function parseRepoUrl(input) {
+// (https://token@host/group/name.git). http:// is accepted only for a local test host (localhost, 127.0.0.1, [::1]),
+// and only when `allowInsecureLocal` is set — for testing against a local Forgejo/Gitea, never for a real repo.
+export function parseRepoUrl(input, { allowInsecureLocal = false } = {}) {
   let u;
   try { u = new URL(String(input).trim()); } catch { return null; }
   const segments = u.pathname.replace(/\/+$/, '').replace(/\.git$/, '').split('/').filter(Boolean);
-  if (u.protocol !== 'https:' || segments.length < 2) return null;
+  const httpOk = allowInsecureLocal && u.protocol === 'http:' && LOOPBACK_HOSTS.includes(u.hostname);
+  if ((u.protocol !== 'https:' && !httpOk) || segments.length < 2) return null;
   return { host: u.hostname, origin: u.origin, segments, token: decodeURIComponent(u.password || u.username) || undefined };
 }
 
@@ -60,12 +64,18 @@ export function createStore(adapterId, { repo, origin, token, branch, folder = '
 
 // A store for a repo address and a token (or `anonymous: true` to read a public repo with none). Without a branch it uses the repo's default one, which also proves that the repo and the
 // token work. Throws the errors of hosts/errors.js, with messages meant to be shown as they are.
-export async function storeFromUrl(url, { token, branch, folder = '', anonymous = false, fetch = (...a) => globalThis.fetch(...a) } = {}) {
-  const parsed = parseRepoUrl(url);
+//
+// kind: skip detection and use this adapter directly, e.g. { kind: 'forgejo' } for a local Forgejo/Gitea that may not
+// answer the usual probe the way the real host does. allowInsecureLocal: accept http:// for this call, only for a
+// local test host (localhost, 127.0.0.1, [::1]) — never set true for a real repo; a starter app would set it from
+// its own dev-only flag (e.g. import.meta.env.DEV), never unconditionally.
+export async function storeFromUrl(url, { token, branch, folder = '', anonymous = false, fetch = (...a) => globalThis.fetch(...a), kind, allowInsecureLocal = false } = {}) {
+  const parsed = parseRepoUrl(url, { allowInsecureLocal });
   if (!parsed) throw new Unsupported('Enter the repo address, for example https://github.com/you/data.git');
   const t = token || parsed.token;
   if (!t && !anonymous) throw new Unsupported('Enter an access token.');
-  const adapter = await detectHost(parsed, fetch);
+  const adapter = kind ? hosts[kind] : await detectHost(parsed, fetch);
+  if (kind && !adapter) throw new Unsupported(`No adapter for "${kind}". Known: ${Object.keys(hosts).join(', ')}.`);
   const repo = adapter.repoPath(parsed.segments);
   if (!repo) throw new Unsupported(`${adapter.label} repos have the address ${adapter.id === 'gitlab' ? 'host/group/project' : 'host/owner/name'}.`);
   const ctx = { repo, origin: parsed.origin, token: t, fetch };
