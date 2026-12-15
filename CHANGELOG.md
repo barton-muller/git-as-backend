@@ -3,6 +3,10 @@
 Versions follow [semver](https://semver.org/). `package.json` holds the version, and the Worker reports it at `GET /`.
 While the version is 0.x, a minor bump may change the client API. Pin a tag or commit in your app.
 
+## 0.5.2
+
+- **GitHub adapter:** sends a `User-Agent` header. GitHub's API refuses requests with none (403, "forbidden by administrative rules"); browsers always set one and ignore any value given here, but server-side runtimes (Node, Cloudflare Workers) send none unless the adapter does. Found running git-as-backend-central (a Worker) against the real GitHub API.
+
 ## 0.5.1
 
 - README: diagram used GitHub-only light/dark anchors (`#gh-light-mode-only`/`#gh-dark-mode-only`), which npm's README viewer doesn't support and showed as two stacked images. Now shows the light diagram only.

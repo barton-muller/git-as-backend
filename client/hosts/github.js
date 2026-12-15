@@ -19,7 +19,13 @@ export const github = {
       host: 'github', label: 'GitHub', base: `${apiBase}/repos/${repo}`, fetch,
       headers: async () => {
         const t = await resolveToken(token);
-        return { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(t ? { Authorization: `Bearer ${t}` } : {}) };
+        // GitHub's API refuses requests with no User-Agent (403 "forbidden by administrative rules"). Browsers set one
+        // themselves and silently ignore any value given here, so this only matters server-side (Node, Workers), where
+        // fetch sends no default and nothing else sets one.
+        return {
+          Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'git-as-backend',
+          ...(t ? { Authorization: `Bearer ${t}` } : {}),
+        };
       },
     });
     const head = async (branch) => {
