@@ -3,6 +3,10 @@
 Versions follow [semver](https://semver.org/). `package.json` holds the version, and the Worker reports it at `GET /`.
 While the version is 0.x, a minor bump may change the client API. Pin a tag or commit in your app.
 
+## 0.5.1
+
+- README: diagram used GitHub-only light/dark anchors (`#gh-light-mode-only`/`#gh-dark-mode-only`), which npm's README viewer doesn't support and showed as two stacked images. Now shows the light diagram only.
+
 ## 0.5.0
 
 - `git-as-backend/connect-model`: the connect screen's state and steps with no DOM (`createConnectModel`), for apps that draw the screen with their own design system. `createConnect()` keeps working.
