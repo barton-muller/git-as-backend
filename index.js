@@ -73,7 +73,7 @@ function sendBack(url, env) {
 
 export default {
   // Keep in step with package.json (a test checks it). GET / reports it, so you can see which version a Worker runs.
-  VERSION: '0.5.3',
+  VERSION: '0.6.0',
 
   async fetch(request, env) {
     const u = new URL(request.url);

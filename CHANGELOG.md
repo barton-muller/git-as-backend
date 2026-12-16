@@ -3,7 +3,7 @@
 Versions follow [semver](https://semver.org/). `package.json` holds the version, and the Worker reports it at `GET /`.
 While the version is 0.x, a minor bump may change the client API. Pin a tag or commit in your app.
 
-## Unreleased: sign-in through the system browser (branch `foundation/browser-signin`, for the gab agent to review)
+## 0.6.0: sign-in through the system browser
 
 For apps whose window is not a normal web page (Tauri, Electron): open the sign-in in the person's own browser, catch the redirect on a loopback address (RFC 8252), and finish the sign-in from that URL. All defaults are unchanged.
 
