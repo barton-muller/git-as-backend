@@ -3,11 +3,17 @@ export type ProviderId = 'github' | 'gitlab' | 'codeberg';
 export interface AuthRepo { id: string; full: string; branch: string }
 export interface AuthOptions {
   name?: string;
-  github?: { clientId: string; relay: string; appSlug: string; storage?: { get(): unknown; set(v: unknown): unknown; del(): unknown }; cleanUrl?: () => string };
+  github?: { clientId: string; relay: string; appSlug: string; storage?: { get(): unknown; set(v: unknown): unknown; del(): unknown }; cleanUrl?: () => string;
+    /** Where GitHub sends the person back. A function is called at each sign-in (loopback address for an app that signs in through the system browser). Default: this page. */
+    redirectUri?: string | (() => string | Promise<string>) };
   gitlab?: { clientId: string; scope?: string };
   codeberg?: { clientId: string; scope?: string };
   /** For GitLab and Codeberg: where the host sends the person back. */
-  redirectUri?: string;
+  redirectUri?: string | (() => string | Promise<string>);
+  /** How to open the host's sign-in page. Default: navigate this page. Shared by all hosts. */
+  navigate?: (url: string) => unknown;
+  /** Where the pending sign-in is kept. Default sessionStorage; pass localStorage if the sign-in leaves for another program. */
+  session?: { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void };
   cleanUrl?: () => string;
   fetchImpl?: typeof fetch;
   [io: string]: unknown;
@@ -17,7 +23,8 @@ export interface Auth {
   /** The per-host client: token(), signedIn(), and on GitHub history(), read(), writeMany(). */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   client(id: ProviderId): any;
-  handleReturn(): Promise<ProviderId | null>;
+  /** Finish a sign-in the URL carries, or (with `search`, '?code=...&state=...') one that arrived some other way. */
+  handleReturn(search?: string): Promise<ProviderId | null>;
   active(): Promise<ProviderId | null>;
   signIn(id: ProviderId): Promise<void>;
   signOut(): Promise<void>;

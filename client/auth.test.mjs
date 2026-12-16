@@ -8,6 +8,7 @@ const host = { access: 0 };
 const fetchImpl = async (url, init = {}) => {
   const u = new URL(url);
   const ok = (body) => ({ ok: true, status: 200, json: async () => body });
+  if (u.hostname === 'relay.example' && u.pathname === '/token') return ok({ access_token: 'gh-tok', expires_in: 28800, refresh_token: 'r' });
   if (/\/oauth\/token$|\/access_token$/.test(u.pathname)) return ok({ access_token: `${u.hostname}-tok${++host.access}`, refresh_token: 'r', expires_in: 7200 });
   if (u.pathname === '/api/v4/user') return ok({ username: 'alice' });
   if (u.pathname === '/api/v1/user') return ok({ login: 'bob' });
@@ -57,6 +58,28 @@ const run = async () => {
   let msg = '';
   try { b.auth.signIn('bitbucket'); } catch (e) { msg = e.message; }
   check('an unknown provider is refused', /not set up/.test(msg));
+
+  // Sign-in through the system browser: loopback redirect chosen at sign-in time, return finished from a URL passed in.
+  const ext = (extra = {}) => make({ github: { clientId: 'Iv1', relay: 'https://relay.example', appSlug: 'app', redirectUri: async () => 'http://127.0.0.1:5555/', storage: (() => { let v = null; return { get: async () => v, set: async (a) => { v = a; }, del: async () => { v = null; } }; })() }, redirectUri: () => 'http://127.0.0.1:5555/', ...extra });
+  for (const id of ['github', 'gitlab']) {
+    const e = ext();
+    await e.auth.signIn(id);
+    const q = new URL(e.nav[0]).searchParams;
+    check(`${id}: redirect is the loopback address chosen at sign-in`, q.get('redirect_uri') === 'http://127.0.0.1:5555/');
+    const seenBody = [];
+    const e2 = ext({ fetchImpl: async (url, init = {}) => { if (init.body) seenBody.push(String(init.body)); return fetchImpl(url, init); } });
+    await e2.auth.signIn(id);
+    const state = new URL(e2.nav[0]).searchParams.get('state');
+    const before = e2.st.search;
+    const got = await e2.auth.handleReturn(`?code=C&state=${state}`);
+    check(`${id}: handleReturn(search) finishes the sign-in from a passed-in URL`, got === id && (await e2.auth.active()) === id && e2.st.search === before);
+    check(`${id}: the token exchange uses the loopback redirect`, seenBody.some((b) => b.includes(encodeURIComponent('http://127.0.0.1:5555/')) || b.includes('http://127.0.0.1:5555/')));
+  }
+  const wrong = ext();
+  await wrong.auth.signIn('github');
+  let threw = '';
+  try { await wrong.auth.handleReturn('?code=C&state=not-the-state'); } catch (e) { threw = e.message; }
+  check('a return with a different state is refused', /not started/.test(threw));
   if (failed) { console.log(`${failed} failed`); process.exit(1); }
   console.log('auth checks passed');
 };

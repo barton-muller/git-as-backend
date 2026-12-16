@@ -21,6 +21,16 @@ const TOKEN_URL = 'https://github.com/login/oauth/access_token';
 
 const origins = (env) => (env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean);
 
+// A site origin in ALLOWED_ORIGINS also allows itself as a redirect. `http://127.0.0.1` and `http://[::1]` (no port) additionally allow
+// any port of that loopback address as a redirect, for apps that sign in through the system browser (RFC 8252). Off unless listed.
+const LOOPBACK = ['127.0.0.1', '[::1]'];
+function redirectAllowed(redirect, env) {
+  let u;
+  try { u = new URL(redirect); } catch { return false; }
+  if (origins(env).includes(u.origin)) return true;
+  return u.protocol === 'http:' && LOOPBACK.includes(u.hostname) && origins(env).includes(`http://${u.hostname}`);
+}
+
 const cors = (origin) => ({
   'Access-Control-Allow-Origin': origin,
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -93,9 +103,7 @@ export default {
       const verifier = body.code_verifier === undefined ? undefined : str(body.code_verifier, 200);
       if (!code || !redirect || verifier === null) return json({ error: 'bad_request' }, 400, origin);
       // the redirect must be on an allowed site, so a code cannot be traded for another site's callback
-      let ok = false;
-      try { ok = origins(env).includes(new URL(redirect).origin); } catch { /* invalid */ }
-      if (!ok) return json({ error: 'redirect_not_allowed' }, 400, origin);
+      if (!redirectAllowed(redirect, env)) return json({ error: 'redirect_not_allowed' }, 400, origin);
       const r = await exchange({ code, redirect_uri: redirect, ...(verifier ? { code_verifier: verifier } : {}) }, env);
       return r.ok ? json(r.data, 200, origin) : json({ error: r.error }, 400, origin);
     }

@@ -8,7 +8,8 @@
 //   const store = await storeFromUrl('https://gitlab.com/you/data.git', { token: () => auth.token() });
 //
 // Register the app on the host as NOT confidential, with `redirectUri` as its redirect address.
-// redirectUri: where the host sends the person back, default this page. It can be another page of the same site that forwards
+// redirectUri: where the host sends the person back, default this page. A function (sync or async) is called at each sign-in,
+//   for a loopback address whose port is only known then. It can be another page of the same site that forwards
 //   the query on (see examples/pages-home), so one registration serves several apps. The page that starts the sign-in is kept
 //   in localStorage under `gh-auth-return`, the key that forwarder reads.
 
@@ -104,7 +105,7 @@ export function createOAuth({ host, clientId, redirectUri, scope, name = 'gh-sto
     // Opens the host. PKCE ties the returned code to this browser.
     async signIn() {
       const verifier = rand(48), state = rand(16);
-      const redirect = redirectUri || here();
+      const redirect = (typeof redirectUri === 'function' ? await redirectUri() : redirectUri) || here();
       session.setItem(PENDING, JSON.stringify({ verifier, state, redirect }));
       try { local.setItem('gh-auth-return', here()); } catch { /* the forwarder is optional */ }
       const q = new URLSearchParams({ client_id: clientId, redirect_uri: redirect, response_type: 'code', state, code_challenge: await sha256(verifier), code_challenge_method: 'S256' });
@@ -114,14 +115,15 @@ export function createOAuth({ host, clientId, redirectUri, scope, name = 'gh-sto
 
     // Call on every load. Finishes a sign-in when the URL holds ?code and a state this client started, and cleans the URL.
     // Returns the new sign-in, or null when the URL is not for this client.
-    async handleReturn() {
-      const q = new URLSearchParams(loc.search);
+    // `search` ('?code=...&state=...') finishes a return that arrived some other way, e.g. at a loopback listener; the page's own URL is then left alone.
+    async handleReturn(search) {
+      const q = new URLSearchParams(search ?? loc.search);
       if (!q.has('state') || (!q.has('code') && !q.has('error'))) return null;
       const raw = session.getItem(PENDING);
       const pending = raw ? JSON.parse(raw) : null;
       if (!pending || pending.state !== q.get('state')) return null; // another client's sign-in, or none started here
       session.removeItem(PENDING);
-      hist.replaceState(null, '', cleanUrl());
+      if (search === undefined) hist.replaceState(null, '', cleanUrl());
       if (q.has('error')) throw new Error(`${id}: ${q.get('error_description') || q.get('error')}`);
       const t = await exchange({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: pending.redirect, code_verifier: pending.verifier });
       let login = null;

@@ -3,6 +3,16 @@
 Versions follow [semver](https://semver.org/). `package.json` holds the version, and the Worker reports it at `GET /`.
 While the version is 0.x, a minor bump may change the client API. Pin a tag or commit in your app.
 
+## Unreleased: sign-in through the system browser (branch `foundation/browser-signin`, for the gab agent to review)
+
+For apps whose window is not a normal web page (Tauri, Electron): open the sign-in in the person's own browser, catch the redirect on a loopback address (RFC 8252), and finish the sign-in from that URL. All defaults are unchanged.
+
+- **`createClient`** (GitHub) and **`createOAuth`** (GitLab, Codeberg, Forgejo): `redirectUri` may be a (sync or async) function, called at each sign-in, for a loopback address whose port is only known then. `createClient` also takes `navigate(url)` and `session` (where the pending sign-in is kept; pass `localStorage` so it survives leaving for another program), as `createOAuth` already did.
+- **`handleReturn(search)`** on every client and on `createAuth`: pass `'?code=...&state=...'` to finish a return that arrived some other way. The page's own URL is then not read or rewritten.
+- **`createAuth`**: `navigate` and `session` are shared with GitHub too. GitHub's redirect is its own setting, `github.redirectUri`, because the one for GitLab and Codeberg is often a forwarding page.
+- **Relay:** list `http://127.0.0.1` (or `http://[::1]`) in `ALLOWED_ORIGINS` to accept any port of that loopback address as a `redirect_uri`. Off unless listed. `tauri://localhost` (macOS, iOS, Linux) and `http://tauri.localhost` (Windows, Android) work as callers by listing them, as for any other origin.
+- **To do outside the code:** list `http://127.0.0.1` as a callback URL on the GitHub App, and on the GitLab and Codeberg apps (GitLab may require the exact port; untested).
+
 ## 0.5.3
 
 - **Relay:** `VERSION` moved from a named export (`export const VERSION`) onto the default-exported handler object (`relay.VERSION`). `GET /` still reports it the same way. The named export made `wrangler dev`/deploy fail on current workerd ("Incorrect type for map entry 'VERSION': the provided value is not of type 'function or ExportedHandler'"). Anything importing `VERSION` directly from `index.js` needs `const { VERSION } = relay` instead.

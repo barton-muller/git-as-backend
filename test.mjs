@@ -96,5 +96,16 @@ for (const f of ['ghstore.js', 'conflict.js', 'merge.js', 'store.js', 'demo.js',
   check('Lambda adapter: GET / reports configured', l.statusCode === 200 && JSON.parse(l.body).configured === true);
 }
 
+// loopback redirects: only when the Worker lists http://127.0.0.1 (or [::1]); then any port
+{
+  const lb = { ...env, ALLOWED_ORIGINS: `${env.ALLOWED_ORIGINS}, http://127.0.0.1, tauri://localhost` };
+  const lcall = (redirect, origin = 'tauri://localhost', e = lb) => worker.fetch(new Request('https://relay.example/token', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: JSON.stringify({ code: 'c', redirect_uri: redirect, code_verifier: 'v'.repeat(50) }) }), e);
+  check('loopback redirect on any port allowed when listed', (await lcall('http://127.0.0.1:5555/')).status === 200);
+  check('loopback redirect refused when not listed', (await lcall('http://127.0.0.1:5555/', 'https://me.github.io', env)).status === 400);
+  check('localhost is not treated as loopback', (await lcall('http://localhost:5555/')).status === 400);
+  check('https on 127.0.0.1 is not accepted', (await lcall('https://127.0.0.1:5555/')).status === 400);
+  check('the Tauri origin may call the relay when listed', (await lcall('http://127.0.0.1:5555/')).headers.get('Access-Control-Allow-Origin') === 'tauri://localhost');
+}
+
 console.log(fails ? `${fails} failed` : 'all passed');
 process.exit(fails ? 1 : 0);

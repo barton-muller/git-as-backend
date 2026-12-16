@@ -28,7 +28,12 @@ const SKEW = 5 * 60e3;
 // folder: every path is kept under this folder of the repo, so several apps can share one repo ('my-app' -> my-app/notes.json).
 // storage: where the sign-in is kept, { get(), set(value), del() }, each async. Defaults to localStorage under `<name>:auth`.
 // cleanUrl: the address to show after sign-in returns, default the page's own path and hash.
-export function createClient({ clientId, relay, appSlug, name = 'gh-store', folder = '', storage, cleanUrl = () => location.pathname + location.hash, fetchImpl = (...a) => fetch(...a) }) {
+// redirectUri: string or (async) function giving the address GitHub sends the person back to, default this page. For an app that
+//   signs in through the system browser (Tauri, Electron), that is a loopback address such as http://127.0.0.1:PORT/. It must be a
+//   callback URL of the GitHub App, and the relay must allow it (see ALLOWED_ORIGINS in index.js).
+// navigate(url): how to open GitHub, default location.assign. session: where the pending sign-in is kept, default sessionStorage;
+//   an app that leaves for another program passes localStorage so the state survives.
+export function createClient({ clientId, relay, appSlug, name = 'gh-store', folder = '', storage, cleanUrl = () => location.pathname + location.hash, fetchImpl = (...a) => fetch(...a), redirectUri, navigate = (u) => location.assign(u), session = globalThis.sessionStorage }) {
   const AUTH = `${name}:auth`;
   const PENDING = `${name}:pending`;
   const at = (path) => [folder.replace(/^\/+|\/+$/g, ''), path.replace(/^\/+/, '')].filter(Boolean).join('/');
@@ -67,19 +72,21 @@ export function createClient({ clientId, relay, appSlug, name = 'gh-store', fold
     // Opens GitHub. PKCE ties the returned code to this browser.
     async signIn() {
       const verifier = rand(48), state = rand(16);
-      sessionStorage.setItem(PENDING, JSON.stringify({ verifier, state, redirect: here() }));
-      const q = new URLSearchParams({ client_id: clientId, redirect_uri: here(), state, code_challenge: await sha256(verifier), code_challenge_method: 'S256' });
-      location.assign(`https://github.com/login/oauth/authorize?${q}`);
+      const redirect = (typeof redirectUri === 'function' ? await redirectUri() : redirectUri) || here();
+      session.setItem(PENDING, JSON.stringify({ verifier, state, redirect }));
+      const q = new URLSearchParams({ client_id: clientId, redirect_uri: redirect, state, code_challenge: await sha256(verifier), code_challenge_method: 'S256' });
+      navigate(`https://github.com/login/oauth/authorize?${q}`);
     },
 
     // Call on every load. Finishes a sign-in when the URL holds ?code, and cleans the URL. Returns the new sign-in, or null.
-    async handleReturn() {
-      const q = new URLSearchParams(location.search);
-      const clean = () => history.replaceState(null, '', cleanUrl());
+    // `search` ('?code=...&state=...') finishes a return that arrived some other way, e.g. at a loopback listener; the page's own URL is then left alone.
+    async handleReturn(search) {
+      const q = new URLSearchParams(search ?? location.search);
+      const clean = () => { if (search === undefined) history.replaceState(null, '', cleanUrl()); };
       if (q.has('installation_id')) { clean(); return null; }
       if (!q.has('code') && !q.has('error')) return null;
-      const raw = sessionStorage.getItem(PENDING);
-      sessionStorage.removeItem(PENDING);
+      const raw = session.getItem(PENDING);
+      session.removeItem(PENDING);
       const pending = raw ? JSON.parse(raw) : null;
       clean();
       if (q.has('error')) throw new Error(`GitHub: ${q.get('error_description') || q.get('error')}`);

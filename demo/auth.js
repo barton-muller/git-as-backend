@@ -20,7 +20,9 @@ export const ORDER = ['github', 'gitlab', 'codeberg'];
 // The remaining options are passed to the clients, mostly for tests: fetchImpl, navigate, location, history, session, local, cleanUrl.
 export function createAuth({ name = 'gh-store', github, gitlab, codeberg, redirectUri, ...io } = {}) {
   const clients = {};
-  if (github?.clientId && github?.relay) clients.github = createClient({ ...github, name, ...(io.fetchImpl ? { fetchImpl: io.fetchImpl } : {}) });
+  // navigate and session are shared with the other hosts, so an app signing in through the system browser sets them once.
+  // GitHub's redirect is its own setting (github.redirectUri): the one for GitLab and Codeberg is often a forwarding page.
+  if (github?.clientId && github?.relay) clients.github = createClient({ ...github, name, ...(io.fetchImpl ? { fetchImpl: io.fetchImpl } : {}), ...(io.navigate ? { navigate: io.navigate } : {}), ...(io.session ? { session: io.session } : {}) });
   for (const [host, cfg] of Object.entries({ gitlab, codeberg })) {
     if (cfg?.clientId) clients[host] = createOAuth({ host, clientId: cfg.clientId, scope: cfg.scope, redirectUri, name, ...io });
   }
@@ -36,13 +38,14 @@ export function createAuth({ name = 'gh-store', github, gitlab, codeberg, redire
     client: (id) => clients[id] ?? null,
 
     // Call on every load. Finishes a sign-in the URL carries. Returns the provider that is signed in, or null.
-    async handleReturn() {
+    // `search` ('?code=...') finishes a return that arrived some other way (a loopback listener), instead of reading the page's URL.
+    async handleReturn(search) {
       for (const id of ['gitlab', 'codeberg']) {
-        if (clients[id] && (await clients[id].handleReturn())) { remember(id); return id; }
+        if (clients[id] && (await clients[id].handleReturn(search))) { remember(id); return id; }
       }
       if (clients.github) {
-        const q = new URLSearchParams(io.location?.search ?? globalThis.location?.search ?? '');
-        if (q.has('code') || q.has('installation_id') || q.has('error')) { await clients.github.handleReturn(); }
+        const q = new URLSearchParams(search ?? io.location?.search ?? globalThis.location?.search ?? '');
+        if (q.has('code') || q.has('installation_id') || q.has('error')) { await clients.github.handleReturn(search); }
       }
       return api.active();
     },

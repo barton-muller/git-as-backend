@@ -13,6 +13,10 @@ export interface AuthStorage {
   del(): Promise<unknown> | unknown;
 }
 export interface ClientOptions {
+  /** Where GitHub sends the person back; a function is called at each sign-in. Default: this page. */
+  redirectUri?: string | (() => string | Promise<string>);
+  navigate?: (url: string) => unknown;
+  session?: { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void };
   clientId: string;
   relay: string;
   appSlug: string;
@@ -32,7 +36,8 @@ export interface Client {
   login(): Promise<string | null>;
   signOut(): Promise<void>;
   signIn(): Promise<void>;
-  handleReturn(): Promise<AuthState | null>;
+  /** `search` ('?code=...&state=...') finishes a return that arrived some other way; the page's URL is then left alone. */
+  handleReturn(search?: string): Promise<AuthState | null>;
   token(): Promise<string | null>;
   installUrl(): string;
   repos(): Promise<RepoChoice[]>;
