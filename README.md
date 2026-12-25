@@ -43,7 +43,7 @@ One GitHub App and one relay serve every site you list. All pages under one GitH
 
 **Merging.** When several devices write the same repo, `syncFiles()` does a three-way merge against the last synced state, writes the result in one commit, and merges again if someone committed in the meantime. [Rules and examples](docs/GUIDE.md#merging-and-other-git-hosts). You can pass your own `merge` function if the defaults don't suit your data.
 
-**Privacy.** Traffic goes over HTTPS only, between the browser and the git host (and the relay at sign-in). The files in the repo are not encrypted: whoever can read the repo can read the data, and so can the host. Use a private repo. End-to-end encryption of file contents is not provided.
+**Privacy.** Traffic goes over HTTPS only, between the browser and the git host (and the relay at sign-in). The files in the repo are not encrypted: whoever can read the repo can read the data, and so can the host. Use a private repo. End-to-end encryption is a separate, not yet reviewed package: [`packages/e2e`](packages/e2e).
 
 **Size limit:** it suits settings, notes, plans and small records, not large images, uploads or heavy write traffic: every save is a commit that re-sends the changed files. `syncFiles` goes through the git data APIs, so the 1 MB limit of GitHub's Contents API does not apply to it. More in [Limits](docs/GUIDE.md#limits).
 
