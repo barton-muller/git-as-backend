@@ -48,19 +48,19 @@ const HOSTS = {
   },
 };
 
-export async function checkToken(repoUrl, token, fetchImpl = (...a) => fetch(...a)) {
+export async function checkToken(repoUrl, token) {
   const parsed = parseRepoUrl(repoUrl);
   if (!parsed) throw new NotAllowed('Give the full address of the repo, starting with https://.');
   if (parsed.token) throw new NotAllowed('Take the token out of the repo address.');
   if (!token) throw new NotAllowed('Give a token for this repo.');
-  const adapter = await detectHost(parsed, fetchImpl);
+  const adapter = await detectHost(parsed);
   const host = HOSTS[adapter.id];
   const path = adapter.repoPath(parsed.segments);
   if (!host || !path) throw new NotAllowed('That is not the address of a repo.');
   const refused = host.refuse?.(token);
   if (refused) throw new NotAllowed(refused);
 
-  const get = (p) => fetchImpl(`${host.api(parsed.origin)}${p}`, { headers: { Authorization: host.auth(token), Accept: 'application/json' }, cache: 'no-store' });
+  const get = (p) => fetch(`${host.api(parsed.origin)}${p}`, { headers: { Authorization: host.auth(token), Accept: 'application/json' }, cache: 'no-store' });
   const ask = async (p) => { try { const res = await get(p); return res.ok ? await res.json() : undefined; } catch { return undefined; } };
 
   const res = await get(host.repo(path));

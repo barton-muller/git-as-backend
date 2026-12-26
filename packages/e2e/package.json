@@ -6,7 +6,8 @@
   "license": "MIT",
   "engines": { "node": ">=20.19" },
   "exports": {
-    ".": { "types": "./src/index.d.ts", "default": "./src/index.js" }
+    ".": { "types": "./src/index.d.ts", "default": "./src/index.js" },
+    "./inbox": { "types": "./src/inbox.d.ts", "default": "./src/inbox.js" }
   },
   "files": ["src", "docs", "tools/*.py", "README.md"],
   "scripts": {

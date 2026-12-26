@@ -4,47 +4,42 @@ export type Role = 'owner' | 'writer' | 'reader';
 export interface Anchor { seq: number; fingerprint: string }
 /** Non-extractable CryptoKeys. Structured-cloneable: keep it in IndexedDB. */
 export interface Session { vault: string; member: string; key: CryptoKey; signer: CryptoKey }
-export type NewSecret = { raw: Uint8Array } | { code: string };
-export type Secret = NewSecret | { session: Session };
-export interface AnchorOptions { anchor?: Anchor | null; onAnchor?: (anchor: Anchor) => unknown }
+/** Where this device keeps the newest version it has seen of each vault. Without it a rollback is only noticed until the page closes. */
+export interface Anchors { get(vaultId: string): Promise<Anchor | undefined>; set(vaultId: string, anchor: Anchor): Promise<unknown> }
+export interface Member<Info = unknown> { id: string; role: Role; info: Info }
 
 export interface Vault {
   /** Plaintext view of the vault, for syncFiles(). */
   readonly store: Store;
-  readonly id: string;
   readonly role: Role;
-  readonly anchor: Anchor | null;
-  readonly freshness: 'verified' | 'first' | 'gap';
-  session(): Session;
-  members(): Promise<{ id: string; role: Role; name?: string }[]>;
-  invite(options?: { role?: 'writer' | 'reader'; name?: string }): Promise<{ code: string; member: string; anchor: Anchor }>;
-  /** Removes a member and re-encrypts everything under a new key. False if there is no such member. */
-  revoke(member: string): Promise<boolean>;
-  rotate(): Promise<void>;
-  addUnlock(current: NewSecret, secret: NewSecret): Promise<void>;
-  acceptRollback(): Promise<void>;
+  readonly session: Session;
+  /** Owner only: the people invited. */
+  members<Info = unknown>(): Promise<Member<Info>[]>;
+  /** Owner only: returns the new member's code. */
+  invite(role: 'writer' | 'reader', info?: unknown): Promise<string>;
+  /** Owner only: removes a member and encrypts everything again under a new key. */
+  revoke(member: string): Promise<void>;
 }
-export function createVault(store: Store, options?: { raw?: Uint8Array; allowExistingFiles?: boolean; onAnchor?: AnchorOptions['onAnchor'] }): Promise<{ vault: Vault; recoveryCode: string }>;
-export function openVault(store: Store, secret: Secret, options?: AnchorOptions): Promise<Vault>;
+export function createVault(store: Store, options?: { anchors?: Anchors }): Promise<{ vault: Vault; recoveryCode: string }>;
+export function openVault(store: Store, secret: { code: string; session?: undefined } | { session: Session; code?: undefined }, options?: { anchors?: Anchors }): Promise<Vault>;
 
-export interface InboxItem { id: string; sealed: string }
-export function newInbox(): Promise<{ publicKey: string; privateKey: string }>;
-export function sealForInbox(publicKey: string, value: unknown, id?: string): Promise<InboxItem>;
-export function openFromInbox(privateKey: string, item: InboxItem): Promise<unknown>;
-export function inboxPermission(file: string, maxLength?: number): object;
-
-export interface ShareRef { shareId: string; secret: string }
-export function createShare(endpoint: string, options: { repoUrl: string; token: string; permission: unknown; ownerId: string; folder?: string }, fetchImpl?: typeof fetch): Promise<ShareRef>;
 /** Throws NotAllowed when the host shows that the token reaches more than this repo, or that the repo is not private. What the host does not tell counts as fine. */
-export function checkToken(repoUrl: string, token: string, fetchImpl?: typeof fetch): Promise<void>;
-export function invitePerson(vault: Vault, options: { endpoint: string; repoUrl: string; token: string; ownerId: string; folder?: string; role?: 'writer' | 'reader'; name?: string }, fetchImpl?: typeof fetch): Promise<{ share: ShareRef; code: string; member: string }>;
-export function removePerson(vault: Vault, options: { endpoint: string; share: ShareRef; member: string }, fetchImpl?: typeof fetch): Promise<void>;
-export function revokeShare(endpoint: string, share: ShareRef, fetchImpl?: typeof fetch): Promise<{ ok: boolean }>;
-export function gabcStore(options: ShareRef & { endpoint: string; token?: string | (() => string | Promise<string>); callerId?: string; fetch?: typeof fetch }): Store;
+export function checkToken(repoUrl: string, token: string): Promise<void>;
+export interface Repo { repoUrl: string; folder?: string; token: string }
+export interface ShareRef { shareId: string; secret: string }
+export type Person = Member<{ name: string; share: ShareRef }>;
+export function createShare(endpoint: string, options: Repo & { permission: unknown }): Promise<ShareRef>;
+export function revokeShare(endpoint: string, share: ShareRef): Promise<unknown>;
+export function invitePerson(vault: Vault, endpoint: string, options: Repo & { role: 'writer' | 'reader'; name: string }): Promise<{ share: ShareRef; code: string }>;
+export function removePerson(vault: Vault, endpoint: string, person: Person): Promise<void>;
+export function gabcStore(endpoint: string, share: ShareRef): Store;
 export function shareLink(page: string, share: ShareRef): string;
 export function parseShareLink(link: string): ShareRef | null;
 
+/** The repo holds something no authorised member wrote, or lacks something one did. */
 export class IntegrityError extends Error {}
+/** Authentic, but older than, or a different branch from, what this device has seen. */
 export class RollbackError extends Error {}
+/** Wrong code, or this member was removed. */
 export class LockedError extends Error {}
 export class NotAllowed extends Error {}

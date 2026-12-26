@@ -82,11 +82,9 @@ def parse_code(secret: str) -> bytes:
 
 def unlock(body: dict, secret: str) -> dict:
     code = parse_code(secret)
-    for u in body["unlock"]:
-        if u["kind"] != "code":
-            continue
+    for m in body["members"]:
         try:
-            identity = json.loads(open_box(code, ("unlock", u["id"], u["kind"]), u["box"]))
+            identity = json.loads(open_box(code, ("unlock", m["id"]), m["unlock"]))
         except VaultError:
             continue
         if identity["vault"] != body["vault"]:

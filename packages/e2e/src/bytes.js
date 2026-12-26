@@ -45,8 +45,8 @@ export function padmeLength(n) {
   return Math.ceil(n / step) * step;
 }
 const MIN_PADDED = 256; // Padmé alone is nearly exact for tiny inputs, where a length says the most
-export function pad(bytes, min = MIN_PADDED) {
-  const out = new Uint8Array(Math.max(min, padmeLength(bytes.length + 1)));
+export function pad(bytes) {
+  const out = new Uint8Array(Math.max(MIN_PADDED, padmeLength(bytes.length + 1)));
   out.set(bytes);
   out[bytes.length] = 0x80;
   return out;
@@ -70,10 +70,4 @@ export function parseCode(code) {
   if (clean.length !== (CODE_BYTES * 8) / 5 || [...clean].some((c) => !ALPHABET.includes(c))) return null;
   const bits = [...clean].map((c) => ALPHABET.indexOf(c).toString(2).padStart(5, '0')).join('');
   return Uint8Array.from(bits.match(/.{8}/g), (x) => parseInt(x, 2));
-}
-
-// The id git gives a blob. An identifier, not a security check (SHA-1): integrity always uses SHA-256.
-export async function gitBlobId(s) {
-  const body = utf8(s);
-  return hex(new Uint8Array(await crypto.subtle.digest('SHA-1', concat(utf8(`blob ${body.length}\0`), body))));
 }

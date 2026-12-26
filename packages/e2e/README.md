@@ -23,24 +23,26 @@ import { createVault, openVault } from 'git-as-backend-e2e';
 const repo = await storeFromUrl('https://github.com/you/data', { token, folder: 'finance' });
 
 // First time. Show the recovery code once: without it the data is gone.
-const { vault, recoveryCode } = await createVault(repo, { onAnchor: saveAnchor });
+const { vault, recoveryCode } = await createVault(repo, { anchors });
 
-// A new device. Then keep vault.session() (keys that cannot be exported) in IndexedDB.
-const vault = await openVault(repo, { code: recoveryCode }, { onAnchor: saveAnchor });
+// A new device. Then keep vault.session (keys that cannot be exported) in IndexedDB.
+const vault = await openVault(repo, { code: recoveryCode }, { anchors });
 
-// Later on that device. The anchor is what detects a repo that was put back to an older state: always keep it.
-const vault = await openVault(repo, { session }, { anchor, onAnchor: saveAnchor });
+// Later on that device.
+const vault = await openVault(repo, { session }, { anchors });
 
 const { files, base } = await syncFiles(vault.store, { files: mine, base: myBase, merge });
 ```
 
+`anchors` is `{ get(vaultId), set(vaultId, anchor) }` over storage on the device. It is what detects a repo that was put back to an older state.
+
 Give `createVault` an empty folder, best in a new repo. Files that were ever committed readable stay in the history.
 
-**People.** `const { code, member } = await vault.invite({ role: 'reader', name: 'accountant' })`. Send the code over a channel you trust. Readers cannot write, even if they control the host. `vault.revoke(member)` changes the key and encrypts everything again; they keep what they could already read. One vault is one audience: use a folder and a vault per group.
+**People.** `const code = await vault.invite('reader', { name: 'accountant' })`, or `'writer'`. Send the code over a channel you trust. Readers cannot write, even if they control the host. `vault.members()` lists them, `vault.revoke(id)` changes the key and encrypts everything again; they keep what they could already read. One vault is one audience: use a repo per group.
 
-**Errors.** `LockedError`: wrong secret, or removed. `IntegrityError`: the repo holds something no member wrote. `RollbackError`: older than what this device has seen; after restoring on purpose, `vault.acceptRollback()`. Never turn the last two into "start fresh". `Conflict` means what it always does.
+**Codes** are random, 160 bits. Nobody can choose a passphrase, because a copy of the repo can be guessed at offline forever.
 
-**Secrets are random only:** a code (160 bits), or 32 bytes from a passkey's PRF extension as `raw`. There are no chosen passphrases, because a copy of the repo can be guessed at offline forever.
+**Errors.** `LockedError`: wrong code, or removed. `IntegrityError`: the repo holds something no member wrote. `RollbackError`: older than what this device has seen; after restoring on purpose, delete the anchor. Never turn the last two into "start fresh". `Conflict` means what it always does.
 
 ## Through git-as-backend-central
 
@@ -61,12 +63,12 @@ The people are trusted, the relay is not. There is one way to set it up:
 ```js
 import { gabcStore, invitePerson, openVault, parseShareLink, removePerson, shareLink } from 'git-as-backend-e2e';
 
-const { share, code, member } = await invitePerson(vault, { endpoint: relay, repoUrl, folder, token, ownerId, role: 'writer', name: 'Sam' });
+const { share, code } = await invitePerson(vault, relay, { repoUrl, folder, token, role: 'writer', name: 'Sam' });
 const link = shareLink('https://app.example/', share);   // gets someone to the ciphertext, no further
-await removePerson(vault, { endpoint: relay, share, member });
+await removePerson(vault, relay, (await vault.members()).find((m) => m.info.name === 'Sam'));
 
 // Sam
-const vault = await openVault(gabcStore({ endpoint: relay, ...parseShareLink(location.href) }), { code });
+const vault = await openVault(gabcStore(relay, parseShareLink(location.href)), { code });
 ```
 
 The relay moves ciphertext. It decrypts the *token* on each call, never data, and never gets a code. `createShare` and `invitePerson` therefore run `checkToken` before anything is sent to it. It refuses what the host shows to be too broad, and a repo that is not private. **What a host does not tell counts as fine**, so select one repo and do not rely on the check:
@@ -80,8 +82,11 @@ When the token expires, every share made with it stops.
 ## Inbox
 
 ```js
+import { createShare } from 'git-as-backend-e2e';
+import { inboxPermission, newInbox, openFromInbox } from 'git-as-backend-e2e/inbox';
+
 const { publicKey, privateKey } = await newInbox();       // keep privateKey in a vault
-await createShare(relay, { repoUrl, token, ownerId, permission: inboxPermission('inbox.json') });
+await createShare(relay, { repoUrl, token, permission: inboxPermission('inbox.json') });
 const value = await openFromInbox(privateKey, item);      // untrusted input: anyone with the public key can send
 ```
 

@@ -7,9 +7,9 @@ import { fakes } from 'git-as-backend/testing';
 import { syncFiles } from 'git-as-backend/merge';
 import { storeFromUrl } from 'git-as-backend/store';
 import {
-  createShare, createVault, gabcStore, inboxPermission, IntegrityError, invitePerson, LockedError, newInbox, NotAllowed, openFromInbox, openVault, parseShareLink,
-  removePerson, sealForInbox, shareLink,
+  createShare, createVault, gabcStore, IntegrityError, invitePerson, LockedError, NotAllowed, openVault, parseShareLink, removePerson, shareLink,
 } from '../src/index.js';
+import { inboxPermission, newInbox, openFromInbox, sealForInbox } from '../src/inbox.js';
 import { dump, put } from './helpers.mjs';
 
 const dir = process.env.GABC_DIR ?? fileURLToPath(new URL('../../../../git-as-backend-central', import.meta.url));
@@ -33,7 +33,7 @@ function setup(kind = 'github') {
   const seen = []; // everything the relay is sent or answers, and everything in its KV
   const kv = skip ? null : fakeKV();
   const env = { SHARES: { ...kv, put: (k, v) => { seen.push(v); return kv.put(k, v); } }, SESSION_SIGNING_SECRET: 's', ALLOWED_ORIGINS: 'https://app.example', fetch: host };
-  const net = async (url, init) => {
+  globalThis.fetch = async (url, init) => {
     if (!url.startsWith(endpoint)) return host(url, init);
     seen.push(init.body);
     const res = await worker.fetch(new Request(url, { ...init, headers: { ...init.headers, Origin: 'https://app.example' } }), env);
@@ -42,19 +42,19 @@ function setup(kind = 'github') {
     return new Response(body, { status: res.status });
   };
   return {
-    server, seen, net,
-    access: { endpoint, repoUrl, token, ownerId: 'me' },
-    through: (share) => gabcStore({ endpoint, ...share, fetch: net }),
+    server, seen,
+    access: { repoUrl, token },
+    through: (share) => gabcStore(endpoint, share),
     direct: () => storeFromUrl(repoUrl, { token, fetch: server.fetch }),
   };
 }
 
 for (const kind of ['github', 'gitlab', 'forgejo']) test(`${kind}: invite, work together, remove: the link alone opens nothing and the relay sees neither content nor code`, { skip }, async () => {
-  const { seen, net, access, through, direct } = setup(kind);
+  const { seen, access, through, direct } = setup(kind);
   const { vault } = await createVault(await direct());
   await put(vault, { 'budget.json': '{"canary":1}' });
-  const sam = await invitePerson(vault, { ...access, role: 'writer', name: 'Samantha' }, net);
-  const kim = await invitePerson(vault, { ...access, role: 'writer', name: 'Kim' }, net);
+  const sam = await invitePerson(vault, endpoint, { ...access, role: 'writer', name: 'Samantha' });
+  const kim = await invitePerson(vault, endpoint, { ...access, role: 'writer', name: 'Kim' });
 
   const link = shareLink('https://app.example/finance/', sam.share);
   assert.ok(!link.includes(sam.code));
@@ -68,8 +68,9 @@ for (const kind of ['github', 'gitlab', 'forgejo']) test(`${kind}: invite, work 
   assert.deepEqual(synced.pushed, ['rent.json']);
   assert.deepEqual(await dump(kimsVault), { 'budget.json': '{"canary":1}', 'rent.json': '{"canary":2}' });
 
-  await removePerson(vault, { endpoint, share: sam.share, member: sam.member }, net);
-  await removePerson(vault, { endpoint, share: sam.share, member: sam.member }, net); // safe to try again after a failure halfway
+  const person = (await vault.members()).find((m) => m.info.name === 'Samantha');
+  await removePerson(vault, endpoint, person);
+  await removePerson(vault, endpoint, person); // safe to try again after a failure halfway
   await assert.rejects(samsVault.store.fetch(), /share_not_found/);
   await assert.rejects(openVault(through(kim.share), { code: sam.code }), LockedError); // even through someone else's link
   await put(kimsVault, { 'rent.json': '3' });
@@ -80,10 +81,10 @@ for (const kind of ['github', 'gitlab', 'forgejo']) test(`${kind}: invite, work 
 });
 
 test('a reader is refused by the relay, and would be by the vault', { skip }, async () => {
-  const { net, access, through, direct } = setup();
+  const { access, through, direct } = setup();
   const { vault, recoveryCode } = await createVault(await direct());
   await put(vault, { a: '1' });
-  const { share, code } = await invitePerson(vault, access, net);
+  const { share, code } = await invitePerson(vault, endpoint, { ...access, role: 'reader', name: 'Kim' });
   const reader = await openVault(through(share), { code });
   assert.deepEqual(await dump(reader), { a: '1' });
   await assert.rejects(put(reader, { a: '2' }), NotAllowed);
@@ -91,11 +92,11 @@ test('a reader is refused by the relay, and would be by the vault', { skip }, as
 });
 
 test('inbox: a contributor adds sealed items it cannot read back, change or remove; the owner opens them', { skip }, async () => {
-  const { server, net, access, through, direct } = setup();
+  const { server, access, through, direct } = setup();
   const own = await direct();
   await own.commit((await own.fetch()).revision, { 'inbox.json': '{}' });
   const { publicKey, privateKey } = await newInbox();
-  const s = through(await createShare(endpoint, { ...access, permission: inboxPermission('inbox.json') }, net));
+  const s = through(await createShare(endpoint, { ...access, permission: inboxPermission('inbox.json') }));
   const item = await sealForInbox(publicKey, { file: 'canary.csv', text: 'date,amount\n2026-12-01,-1200\n' });
   const { revision } = await s.fetch();
   const r2 = await s.commit(revision, { 'inbox.json': JSON.stringify({ [item.id]: item }) });
@@ -110,5 +111,4 @@ test('inbox: a contributor adds sealed items it cannot read back, change or remo
 test('what is not a complete link is not a link', () => {
   for (const bad of ['#gabe=a', '#gabe=a.b.c', '#gabe=a.b%20', '#/tasks']) assert.equal(parseShareLink(`https://app.example/${bad}`), null);
   assert.deepEqual(parseShareLink('https://app.example/#gabe=a.b'), { shareId: 'a', secret: 'b' });
-  assert.throws(() => shareLink('https://app.example/', { shareId: 'a', secret: 'b.c' }), NotAllowed);
 });

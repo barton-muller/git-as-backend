@@ -7,7 +7,7 @@ Enough to write another implementation. `tools/decrypt.py` was written this way 
 - `b64`: base64url without padding. `digest(s)`: `b64(SHA-256(UTF-8(s)))`.
 - `list(a, b, ...)`: for each item, its UTF-8 byte length as u32 big endian, then the bytes. Numbers are written in decimal. Every list below starts with `"gabe1"`.
 - `pad(x)`: `x | 0x80 | 0x00...` up to the [Padmé](https://petsymposium.org/popets/2019/popets-2019-0056.php) length of `len(x) + 1`, at least 256 bytes.
-- Secrets: a **code** is 20 random bytes in Crockford base32 (`O`=`0`, `I`=`L`=`1`, dashes and case ignored). **Raw** is 32 or more random bytes, such as a passkey's PRF output. Nothing chosen by a person is a secret here.
+- **Code** is 20 random bytes in Crockford base32 (`O`=`0`, `I`=`L`=`1`, dashes and case ignored). Nothing chosen by a person is a secret here.
 
 ## Box
 
@@ -40,15 +40,13 @@ ECDSA P-256 with SHA-256, raw `r | s`, `b64`, over `list("gabe1", ...)`. Public 
 v        1
 vault    b64(SHA-256(owner's public key bytes))
 epoch    integer, grows with every key change
-members  [{ id, role: owner|writer|reader, publicKey, wrap, escrow }]
+members  [{ id, role: owner|writer|reader, publicKey, unlock, wrap, escrow }]
+           unlock = box(the code's bytes, ("unlock", id), {"vault", "member", "key", "signer"})
            wrap   = box(member key, ("epoch", vault, epoch, id), epoch key)
-           escrow = box(owner's member key, ("escrow", vault, id), {"key", "name"})
-unlock   [{ id, member, kind: code|raw, box }]
-           box    = box(S, ("unlock", id, kind), {"vault", "member", "key", "signer"})
-           S      = the code's bytes | the raw bytes
+           escrow = box(owner's member key, ("escrow", vault, id), {"key", "info"})
 ```
 
-`key` is the member key (32 bytes), `signer` the PKCS#8 signing key, both `b64`.
+`key` is the member key (32 bytes), `signer` the PKCS#8 signing key, both `b64`. `info` is any JSON the owner keeps about the member.
 
 Manifest: `box(epoch key, ("manifest", vault, epoch, by), pad(JSON))` with
 
@@ -67,10 +65,10 @@ File: `box(epoch key, ("file", vault, epoch, name), pad(u32 length of path | pat
 Any failure stops. Order matters.
 
 1. `vault.json`: known version; `vault` is the hash of the owner's public key; owner's signature.
-2. Open an unlock box with the secret. The `vault` inside must equal the one in `body`. A device with a session compares with the id it stored.
+2. Open a member's `unlock` with the code. The `vault` inside must equal the one in `body`. A device with a session compares with the id it stored.
 3. Own member entry exists; open `wrap`.
 4. `manifest`: `by` is an owner or writer; signature; open the box; `keyring` matches `vault.json`.
-5. Freshness against the stored anchor `{ seq, fingerprint: digest(manifest) }`: `seq` not lower; at the same `seq` the same fingerprint; at a higher one, `chain` holds the anchor's fingerprint at its place. Further than 64 versions: accepted, reported as `gap`.
+5. Freshness against the stored anchor `{ seq, fingerprint: digest(manifest) }`: `seq` not lower; at the same `seq` the same fingerprint; at a higher one, `chain` holds the anchor's fingerprint at its place. Further than 64 versions: accepted.
 6. Every file in `files` exists. On reading one: `sha`, then the box, then the path inside.
 
 Files that no manifest names are ignored.
@@ -79,7 +77,7 @@ Files that no manifest names are ignored.
 
 One commit with the changed `d/` files, a new `manifest` and, if membership changed, `vault.json`, on top of the revision that was verified. The host's conflict check turns a lost race into `Conflict`. The commit message is always `Update`.
 
-A key change (`revoke`, `rotate`) makes a new epoch key, wraps it for every remaining member with the keys in escrow, and writes every file again under new names, in one commit. Old epoch keys are not kept in the new `vault.json`; they are in the repo's history.
+Removing a member makes a new epoch key, wraps it for every remaining member with the keys in escrow, and writes every file again under new names, in one commit. Old epoch keys are not kept in the new `vault.json`; they are in the repo's history.
 
 ## Inbox
 

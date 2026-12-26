@@ -14,21 +14,21 @@ const MUTANTS = [
   ['vault id in the unlock box', 'keyring.js', 'identity.vault !== body.vault', 'false'],
   ['pinned vault id', 'vault.js', 'body.vault !== keys.vault', 'false'],
   ['reader role on read', 'vault.js', "!author || author.role === 'reader'", '!author'],
-  ['manifest signature', 'vault.js', "!(await verify(author.publicKey, ['manifest', body.vault, body.epoch, by, box], sig))", 'false'],
-  ['manifest names its keyring', 'vault.js', 'manifest.keyring !== keyring.digest', 'false'],
-  ['version went back', 'vault.js', 'if (gap < 0) throw', 'if (false) throw'],
-  ['history is a continuation', 'vault.js', '!== anchor.fingerprint) {', '=== null) {'],
-  ['missing file', 'vault.js', 'if (!blobs[f.name]) throw', 'if (false) throw'],
+  ['manifest signature', 'vault.js', '!(await verify(author.publicKey, [...context, box], sig))', 'false'],
+  ['manifest names its keyring', 'vault.js', 'manifest.keyring !== keyring', 'false'],
+  ['version went back', 'vault.js', 'if (newer < 0) throw', 'if (false) throw'],
+  ['history is a continuation', 'vault.js', '!== anchor.fingerprint) throw', '=== null) throw'],
+  ['missing file', 'vault.js', 'if (!ids[DATA + name]) throw', 'if (false) throw'],
   ['content digest', 'vault.js', '(await digest(box)) !== sha', 'false'],
-  ['commit message', 'vault.js', 'inner.commit(expected, changes, MESSAGE)', 'inner.commit(expected, changes, [...puts.values()].join())'],
-  ['padding', 'vault.js', 'pad(concat(encodeList([path]), utf8(body)))', 'pad(concat(encodeList([path]), utf8(body)), 0)'],
+  ['commit message', 'vault.js', 'inner.commit(s.revision, changes, MESSAGE)', 'inner.commit(s.revision, changes, puts.join())'],
+  ['padding', 'bytes.js', 'const MIN_PADDED = 256;', 'const MIN_PADDED = 0;'],
   ['fine-grained token', 'token.js', 'if (refused) throw', 'if (false) throw'],
   ['token for one repo', 'token.js', 'if (other) throw', 'if (false) throw'],
   ['private repo', 'token.js', 'if (host.isPrivate(repo) === false) throw', 'if (false) throw'],
   ['(control: nothing removed)', 'inbox.js', "const PREFIX = 'gabi1.';", "const PREFIX = 'gabi1.' ;", 'same'],
 ];
 
-const SUITES = { 'seal.js': ['seal', 'malicious-host'], 'keyring.js': ['malicious-host'], 'vault.js': ['malicious-host'], 'gabc.js': ['gabc'], 'token.js': ['token'], 'inbox.js': ['gabc'], all: ['vault', 'malicious-host', 'gabc', 'seal'] };
+const SUITES = { 'bytes.js': ['malicious-host'], 'seal.js': ['seal', 'malicious-host'], 'keyring.js': ['malicious-host'], 'vault.js': ['malicious-host'], 'gabc.js': ['gabc'], 'token.js': ['token'], 'inbox.js': ['gabc'], all: ['vault', 'malicious-host', 'gabc', 'seal'] };
 
 const run = ([name, file, from, to, equivalent]) => new Promise((resolve) => {
   const dir = mkdtempSync(join(tmpdir(), 'mutant-'));

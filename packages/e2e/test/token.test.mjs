@@ -5,7 +5,7 @@ import { checkToken, createShare, NotAllowed } from '../src/index.js';
 
 function host(routes, { version } = {}) {
   const calls = [];
-  const fetch = async (url, init) => {
+  globalThis.fetch = async (url, init) => {
     const { pathname, search } = new URL(url);
     const p = pathname + search;
     calls.push({ url, auth: init?.headers?.Authorization });
@@ -15,10 +15,10 @@ function host(routes, { version } = {}) {
     if (!key) return new Response('{}', { status: 404 });
     return routes[key] === null ? new Response('{}', { status: 403 }) : Response.json(routes[key]);
   };
-  return { fetch, calls };
+  return calls;
 }
-const passes = (url, token, routes, o) => checkToken(url, token, host(routes, o).fetch);
-const fails = (url, token, routes, why, o) => assert.rejects(checkToken(url, token, host(routes, o).fetch), (e) => e instanceof NotAllowed && why.test(e.message));
+const passes = (url, token, routes) => { host(routes); return checkToken(url, token); };
+const fails = (url, token, routes, why) => assert.rejects(passes(url, token, routes), (e) => e instanceof NotAllowed && why.test(e.message));
 
 test('github: only fine-grained tokens, for a private repo, that show no other private repo', async () => {
   const url = 'https://github.com/me/data';
@@ -31,9 +31,9 @@ test('github: only fine-grained tokens, for a private repo, that show no other p
   await fails(url, pat, { ...ok, '/repos/me/data': { private: false } }, /not private/);
   await fails(url, pat, {}, /cannot see that repo/);
   for (const bad of ['ghp_classic', 'ghu_signin', 'gho_oauth']) {
-    const h = host(ok);
-    await assert.rejects(checkToken(url, bad, h.fetch), /fine-grained/);
-    assert.equal(h.calls.length, 0);
+    const calls = host(ok);
+    await assert.rejects(checkToken(url, bad), /fine-grained/);
+    assert.equal(calls.length, 0);
   }
 });
 
@@ -65,19 +65,19 @@ test('forgejo: refused only if the token opens the other private repo', async ()
 
 test('own servers are recognised without showing them the token', async () => {
   for (const [version, repo] of [['gitlab', '/api/v4/projects/me%2Fdata'], ['forgejo', '/api/v1/repos/me/data']]) {
-    const h = host({ [repo]: { id: 1, private: true, visibility: 'private' } }, { version });
-    await checkToken('https://git.example.org/me/data', 'secret', h.fetch);
-    for (const c of h.calls.filter((x) => x.url.endsWith('/version'))) assert.equal(c.auth, undefined);
+    const calls = host({ [repo]: { id: 1, private: true, visibility: 'private' } }, { version });
+    await checkToken('https://git.example.org/me/data', 'secret');
+    for (const c of calls.filter((x) => x.url.endsWith('/version'))) assert.equal(c.auth, undefined);
   }
 });
 
 test('a refused token never gets to the relay', async () => {
-  const h = host({ '/repos/me/data': { private: false } });
-  const share = (repoUrl, token) => createShare('https://relay.example', { repoUrl, token, permission: 'rw', ownerId: 'me' }, h.fetch);
+  const calls = host({ '/repos/me/data': { private: false } });
+  const share = (repoUrl, token) => createShare('https://relay.example', { repoUrl, token, permission: 'rw' });
   await assert.rejects(share('https://github.com/me/data', 'github_pat_a'), /not private/);
   await assert.rejects(share('https://github.com/me/data', 'ghp_a'), /fine-grained/);
   await assert.rejects(share('https://x:github_pat_a@github.com/me/data', 'github_pat_a'), /out of the repo address/);
   await assert.rejects(share('http://github.com/me/data', 'github_pat_a'), /https/);
   await assert.rejects(share('https://github.com/me/data', ''), /Give a token/);
-  assert.ok(!h.calls.some((c) => c.url.includes('relay.example')));
+  assert.ok(!calls.some((c) => c.url.includes('relay.example')));
 });

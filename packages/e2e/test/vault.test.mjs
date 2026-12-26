@@ -15,7 +15,6 @@ for (const host of HOSTS) {
     assert.deepEqual(await dump(other), { 'accounts/ü nicode.json': '{"rent":1200}', 'empty.txt': '', 'b.csv': 'a,b\r\n1,2\r\n' });
     await put(other, { 'empty.txt': null, 'b.csv': 'new', 'not-there': null });
     assert.deepEqual(await dump(vault), { 'accounts/ü nicode.json': '{"rent":1200}', 'b.csv': 'new' });
-    assert.equal(vault.freshness, 'verified');
     assert.equal(r.server.files()['README.md'], 'hello');
   });
 
@@ -32,14 +31,14 @@ for (const host of HOSTS) {
   });
 }
 
-test('an unchanged vault costs syncFiles one request, and a write is not read back', async () => {
+test('an unchanged vault costs syncFiles one request', async () => {
   const r = await repo();
   const { vault } = await createVault(await r.device());
   const first = await syncFiles(vault.store, { files: { 'a.json': '1', 'b.json': '2' } });
-  assert.equal(Object.keys(first.base.ids).length, 2);
+  const { base } = await syncFiles(vault.store, first); // learns the ids of what was written
   r.server.requests.length = 0;
-  const second = await syncFiles(vault.store, { files: first.files, base: JSON.parse(JSON.stringify(first.base)) });
-  assert.deepEqual([second.pulled, second.pushed], [[], []]);
+  const { pulled, pushed } = await syncFiles(vault.store, { files: first.files, base: JSON.parse(JSON.stringify(base)) });
+  assert.deepEqual([pulled, pushed], [[], []]);
   assert.equal(r.server.requests.length, 1);
 });
 
@@ -60,51 +59,43 @@ test('a commit on a stale revision is a Conflict', async () => {
   await assert.rejects(vault.store.commit(revision, { a: '2' }), Conflict);
 });
 
-test('raw secret (passkey PRF), a second code and session open the same vault; keys in a session cannot be exported', async () => {
+test('codes and sessions open the vault; keys in a session cannot be exported', async () => {
   const r = await repo();
-  const raw = crypto.getRandomValues(new Uint8Array(32));
-  const { vault, recoveryCode } = await createVault(await r.device(), { raw });
+  const { vault, recoveryCode } = await createVault(await r.device());
   await put(vault, { a: '1' });
-  await vault.addUnlock({ code: recoveryCode }, { code: '0123-4567-89AB-CDEF-GHJK-MNPQ-RSTV-WXYZ' });
-  for (const secret of [{ raw }, { code: '0123456789abcdefghjkmnpqrstvwxyz' }, { session: structuredClone(vault.session()) }]) {
-    assert.deepEqual(await dump(await openVault(await r.device(), secret)), { a: '1' });
-  }
-  for (const k of [vault.session().key, vault.session().signer]) {
+  const session = structuredClone(vault.session);
+  for (const secret of [{ code: recoveryCode }, { session }]) assert.deepEqual(await dump(await openVault(await r.device(), secret)), { a: '1' });
+  for (const k of [session.key, session.signer]) {
     assert.equal(k.extractable, false);
     await assert.rejects(crypto.subtle.exportKey(k.type === 'secret' ? 'raw' : 'pkcs8', k));
   }
-  await assert.rejects(openVault(await r.device(), { raw: new Uint8Array(32) }), LockedError);
-  await assert.rejects(openVault(await r.device(), { code: '0000-0000-0000-0000-0000-0000-0000-0000' }), LockedError);
-  await assert.rejects(openVault(await r.device(), { code: 'short' }), LockedError);
+  for (const code of ['0000-0000-0000-0000-0000-0000-0000-0000', 'short', 'correct horse battery staple']) await assert.rejects(openVault(await r.device(), { code }), LockedError);
 });
 
-test('refuses chosen passphrases, a folder with readable files, and a second vault', async () => {
+test('refuses a folder with readable files, a second vault, and opening what is not there', async () => {
   const r = await repo();
-  await assert.rejects(openVault(await r.device(), { passphrase: 'correct horse battery staple' }), NotAllowed);
-  await assert.rejects(createVault(await r.device(), { raw: new Uint8Array(16) }), NotAllowed);
+  await assert.rejects(openVault(await r.device(), { code: '0'.repeat(32) }), NotAllowed);
   r.tamper({ 'old.json': '{}' });
   await assert.rejects(createVault(await r.device()), /history/);
-  await createVault(await r.device(), { allowExistingFiles: true });
-  await assert.rejects(createVault(await r.device(), { allowExistingFiles: true }), /already a vault/);
+  r.tamper({ 'old.json': null });
+  await createVault(await r.device());
+  await assert.rejects(createVault(await r.device()), /already a vault/);
 });
 
 test('members: a reader reads, a writer writes, only the owner manages, names are the owner\'s to see', async () => {
   const r = await repo();
   const { vault } = await createVault(await r.device());
   await put(vault, { a: '1' });
-  const reader = await openVault(await r.device(), { code: (await vault.invite({ role: 'reader', name: 'accountant' })).code });
-  const writer = await openVault(await r.device(), { code: (await vault.invite({ role: 'writer', name: 'partner' })).code });
+  const reader = await openVault(await r.device(), { code: await vault.invite('reader', { name: 'accountant' }) });
+  const writer = await openVault(await r.device(), { code: await vault.invite('writer', { name: 'partner' }) });
   assert.deepEqual(await dump(reader), { a: '1' });
   await assert.rejects(put(reader, { a: '2' }), NotAllowed);
-  assert.equal((await reader.store.repoInfo()).canWrite, false);
   await put(writer, { a: '2' });
   assert.deepEqual(await dump(reader), { a: '2' });
   for (const v of [reader, writer]) {
-    await assert.rejects(v.invite(), NotAllowed);
-    await assert.rejects(v.rotate(), NotAllowed);
-    assert.ok((await v.members()).every((m) => m.name === undefined));
+    for (const act of [() => v.invite('writer'), () => v.revoke('x'), () => v.members()]) await assert.rejects(act(), NotAllowed);
   }
-  assert.deepEqual((await vault.members()).map((m) => m.name), ['', 'accountant', 'partner']);
+  assert.deepEqual((await vault.members()).map((m) => [m.role, m.info.name]), [['reader', 'accountant'], ['writer', 'partner']]);
   assert.ok(!JSON.stringify(r.files()).includes('accountant'));
 });
 
@@ -112,15 +103,20 @@ test('revoke: the removed member is locked out, the others carry on, and every f
   const r = await repo();
   const { vault, recoveryCode } = await createVault(await r.device());
   await put(vault, { a: '1', b: '2' });
-  const gone = await vault.invite({ role: 'writer' });
-  const stays = await vault.invite({ role: 'writer' });
-  const [g, s] = await Promise.all([gone, stays].map(async (i) => openVault(await r.device(), { code: i.code })));
+  const gone = await vault.invite('writer', 'gone');
+  const stays = await vault.invite('writer', 'stays');
+  const [g, s] = await Promise.all([gone, stays].map(async (code) => openVault(await r.device(), { code })));
+  const [{ id }] = await vault.members();
   const before = Object.keys(r.files());
-  assert.equal(await vault.revoke(gone.member), true);
-  assert.equal(await vault.revoke(gone.member), false);
+  await vault.revoke(id);
+  const commits = r.server.commitCount();
+  await vault.revoke(id); // nothing left to do
+  assert.equal(r.server.commitCount(), commits);
+  assert.deepEqual((await vault.members()).map((m) => m.info), ['stays']);
+  await assert.rejects(vault.revoke(vault.session.member), NotAllowed);
   assert.deepEqual(Object.keys(r.files()).filter((p) => before.includes(p)).sort(), ['manifest', 'vault.json']);
   await assert.rejects(g.store.fetch(), LockedError);
-  await assert.rejects(openVault(await r.device(), { code: gone.code }), LockedError);
+  await assert.rejects(openVault(await r.device(), { code: gone }), LockedError);
   await put(s, { a: '3' });
   assert.deepEqual(await dump(vault), { a: '3', b: '2' });
   assert.deepEqual(await dump(await openVault(await r.device(), { code: recoveryCode })), { a: '3', b: '2' });

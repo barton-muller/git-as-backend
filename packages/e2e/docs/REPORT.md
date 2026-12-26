@@ -53,24 +53,19 @@ So the format is ours and the primitives are not: WebCrypto for AES-GCM, HKDF an
 
 | Case | Set-up |
 |---|---|
-| **Finance, just you** (gab) | One vault in a repo of its own. Recovery code in a password manager, or a passkey, for new devices |
-| **Household budget** (gab or gabc) | A second vault in a second folder, partner as `writer`. Not a partial view of the first: one vault is one audience |
+| **Finance, just you** (gab) | One vault in a repo of its own. Recovery code in a password manager for new devices |
+| **Household budget** (gab or gabc) | A second vault in a second repo, partner as `writer`. Not a partial view of the first: one vault is one audience |
 | **Accountant** (gabc) | `read` share of the folder plus a `reader` invite. Refused twice: by the Worker, and by every device because the signature is missing. Revoke both |
 | **Automatic CSV upload** | A script holds only the inbox's public key. If its machine is taken, earlier statements stay sealed. The app opens items, imports them into the vault, removes them |
 | **Friends-only feed** (`docs/IDEAS.md`, section 4) | A vault in a public repo, readers by link. Works without a relay. Ciphertext in a public repo is copied for good, which random codes withstand |
 
-### The usual gabc set-up: trust the people, not the Worker
+### With gabc: trust the people, not the Worker
 
-1. **A private repo of its own** for each group, holding one vault.
-2. **A token for only that repo.** The separate repo limits the damage only if the token is limited too. GitHub, GitLab (all tiers since 19.2) and Forgejo (since 15) have such tokens. Sign-in tokens usually are not limited: GitLab's and Codeberg's reach every repo of the owner.
-3. **A link and a code per person, sent apart.** The link gets someone to the ciphertext, the code opens it. Neither is enough alone.
-4. **Random codes only.** Nobody can choose a weak one.
-
-This is the only encrypted set-up the package and the starter offer. `checkToken` enforces the second point on the owner's device, because refusing a broad token at the Worker is too late: it has seen it. It refuses what the host shows to be too broad and accepts what it cannot find out: on GitHub, for example, a token that also covers other *public* repos passes. How exact it is per host is in the README.
+One set-up, described in the [README](../README.md#through-git-as-backend-central): a private repo per group, a token for only that repo, and a link and a random code per person, sent apart. The separate repo limits the damage only if the token is limited too. Sign-in tokens usually are not: GitLab's and Codeberg's reach every repo of the owner. `checkToken` runs on the owner's device, because refusing a broad token at the Worker is too late: it has seen it.
 
 The price: a token to make by hand, and an expiry date. When it expires, everyone has to be invited again, because gabc cannot swap the token of a share.
 
-The Worker then sees ciphertext, sizes, times and addresses. It can refuse service, delete, or show old states, which devices detect as in section 2. It cannot read or forge. If everyone has an account on the git host, adding them to the repo works without gabc at all: gabc's gain is access without an account.
+The Worker sees ciphertext, sizes, times and addresses. It can refuse service, delete, or show old states, which devices detect as in section 2. It cannot read or forge. If everyone has an account on the git host, adding them to the repo works without gabc at all: gabc's gain is access without an account.
 
 What encryption costs an app:
 
@@ -98,7 +93,7 @@ No single method is enough. Each row covers what the others cannot.
 | Is the **protocol** sound? | ProVerif, all possible attacks in a model where the host and relay are the attacker | Proved: a removed member, helped by the host, learns nothing that updated devices write later. Everything accepted was written by an owner or writer. The latter also holds when a current reader works with the host |
 | Can the **model** find attacks at all? | Two variants weakened on purpose, and one known limit | Attack found in all three |
 | Does the **code** do what the protocol says? | Tests with a hostile host: change, delete, swap, replay, fork, replaced vault, forged members, forging reader; 300 random edits | All refused |
-| Would the **tests** notice a missing check? | 18 checks removed one at a time | All 18 noticed. The first run missed 3, which led to two new attack tests and a stricter one |
+| Would the **tests** notice a missing check? | 18 checks removed one at a time | All 18 noticed. |
 | Does the code match the **specification**? | Second implementation in Python, on OpenSSL, for vault and HPKE | Reads the same vault, refuses the same changes, and seals inbox items the JavaScript opens |
 | Does anything **leak**? | Marked content, names, people and messages, searched for in the repo and in all traffic through the real gabc code | None found |
 | Does it run in a **browser**? | Chromium: create, reopen from IndexedDB, inbox | Works. Keys not exportable. 100 files sealed in 0.1 s |
@@ -113,21 +108,21 @@ No single method is enough. Each row covers what the others cannot.
 - I found no audit of `@hpke/core`, the only dependency (inbox only).
 - Nothing was run against live GitHub, GitLab, Codeberg or the deployed Worker, only fakes and the real Worker code locally. Firefox and Safari were not tried.
 
-**Next steps, by value:** (1) review of `SPEC.md` and `src/`, about 800 lines, by a cryptographer; (2) a live test on a throwaway repo; (3) the tests in Firefox and Safari; (4) a computational proof of the box in CryptoVerif, only if this gets wider use.
+**Next steps, by value:** (1) review of `SPEC.md` and `src/`, about 650 lines, by a cryptographer; (2) a live test on a throwaway repo; (3) the tests in Firefox and Safari; (4) a computational proof of the box in CryptoVerif, only if this gets wider use.
 
 ## 7. Known limits
 
 - **The page's code is trusted.** Whoever can push to the app's repo, or to a dependency, can send out the data. If the app and data sit under one GitHub account, a stolen account gives the attacker both, and the encryption does not help. Also, all project pages under `you.github.io` share one origin: an XSS in any of them reaches the finance keys. For finance: a domain of its own, a strict CSP without third-party scripts, hardware 2FA, pinned dependencies. Best is an installed build (your starter has Tauri), which removes the "different code on every load" problem. Browser-side code verification ([WEBCAT](https://freedom.press/tech/news/webcat-a-tamper-evident-seal-for-the-open-web/), [WAICT](https://hacks.mozilla.org/2026/05/trustworthy-javascript-for-the-open-web/)) is still experimental.
-- **A new device cannot tell old from new.** It has no anchor, so the host can show it an old state. Together with a removed member it gets worse: the device could then write new data under the old key, which that person can read. ProVerif finds this attack. To avoid it, compare `vault.anchor` with an existing device after opening with a code. Invites include the anchor.
+- **A new device cannot tell old from new.** It has no anchor, so the host can show it an old state. Together with a removed member it gets worse: the device could then write new data under the old key, which that person can read. ProVerif finds this attack. To avoid it, compare the anchor with an existing device after opening with a code. The package does not do this for you.
 - **The host can hide new versions.** A device cannot know that others wrote something it is not shown.
-- **Nothing in git can be taken back.** Removed members, and leaked codes keep opening the history up to then. [GitHub says](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository) force-pushed commits stay reachable by id, in forks and in caches. After a leak of an owner's secret, make a new vault in a new repo.
+- **Nothing in git can be taken back.** Removed members and leaked codes keep opening the history up to then. [GitHub says](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository) force-pushed commits stay reachable by id, in forks and in caches. After a leak of an owner's secret, make a new vault in a new repo.
 - **Visible:** number of files, sizes within about 12%, when and how often you save, who commits, number of members and their roles.
 - **Quantum computers.** Vault contents depend on symmetric keys only, so copies made today stay safe. Inbox items use P-256 and would not. Signatures would need replacing by then.
 - **Members can harm each other.** A writer can delete or fill with nonsense. The history still has the old state.
 
 ## 8. For the finance dashboard
 
-1. Own repo, one vault, `code` plus passkey. Own domain, or the Tauri build.
+1. Own repo, one vault, recovery code in a password manager. Own domain, or the Tauri build.
 2. One file per account and year, plus one for recurring items (rent, insurance) and one for balances.
 3. CSVs: parse in the page, keep only monthly totals and amounts above a threshold, and never commit the original file. This matches what you want to see, and data that is not stored cannot leak.
 4. Bank to inbox by script is possible with `tools/seal.py`. Start with drag and drop: it needs no stored bank login.

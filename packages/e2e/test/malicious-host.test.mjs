@@ -57,18 +57,16 @@ test('one file put back to an older version is detected, even by a new device', 
 
 test('the whole repo put back is detected by a device that has seen newer, also after a restart', async () => {
   const { r, vault, open } = await setup();
-  let anchor;
+  const anchors = new Map();
   const old = r.files();
-  const device = await open({ onAnchor: (a) => { anchor = a; } });
+  const device = await open({ anchors });
   await put(vault, { 'rent.json': '{"rent":1300}' });
   await device.store.fetch();
   r.restore(old);
   await assert.rejects(device.store.fetch(), /went back/);
-  await assert.rejects(open({ anchor }), RollbackError);
+  await assert.rejects(open({ anchors }), RollbackError);
   await assert.rejects(vault.store.fetch(), RollbackError);
-  assert.equal((await open()).freshness, 'first'); // the documented limit: a new device has nothing to compare with
-  await device.acceptRollback();
-  assert.equal((await dump(device))['rent.json'], '{"rent":1200}');
+  assert.equal((await readsAll(open))['rent.json'], '{"rent":1200}'); // the documented limit: a new device has nothing to compare with
 });
 
 test('showing two devices different histories is detected as soon as they meet', async () => {
@@ -83,18 +81,24 @@ test('showing two devices different histories is detected as soon as they meet',
   await assert.rejects(vault.store.fetch(), /not a continuation/); // and later versions built on it
 });
 
-test('a device far behind is told that continuity could not be checked', async () => {
-  const { vault, open } = await setup();
-  const { anchor } = await open();
-  for (let i = 0; i < 64; i++) await put(vault, { n: String(i) });
-  assert.equal((await open({ anchor })).freshness, 'verified');
-  await put(vault, { n: 'x' });
-  assert.equal((await open({ anchor })).freshness, 'gap');
+test('a different history is detected up to 64 versions back; further back only the version number is compared', async () => {
+  const { r, vault, open } = await setup();
+  const anchors = new Map();
+  const device = await open({ anchors });
+  const base = r.files();
+  await put(vault, { a: 'hidden later' });
+  await device.store.fetch();
+  r.restore(base);
+  const other = await open();
+  for (let i = 0; i < 65; i++) await put(other, { n: String(i) });
+  await assert.rejects(open({ anchors }), /not a continuation/);
+  await put(other, { n: 'x' });
+  await open({ anchors });
 });
 
 test('replacing the vault with one the attacker can read is refused, for sessions and for codes', async () => {
   const { r, vault, open } = await setup();
-  const session = vault.session();
+  const session = vault.session;
   const real = JSON.parse(JSON.parse(r.files()['vault.json']).body);
   const evil = await repo();
   const { recoveryCode: evilCode } = await createVault(await evil.device());
@@ -108,7 +112,7 @@ test('replacing the vault with one the attacker can read is refused, for session
   const body = JSON.stringify({ ...real, vault: b64(await sha256(unb64(publicKey))), members: [{ ...real.members[0], publicKey }] });
   const signer = await importSigner(pkcs8);
   r.tamper({ 'vault.json': JSON.stringify({ body, sig: await sign(signer, ['keyring', body]) }) });
-  await assert.rejects(open(), /not the vault your secret belongs to/);
+  await assert.rejects(open(), /not the vault your code belongs to/);
 
   // or keep the real vault id and put the attacker's own key in the owner's place
   const takeover = JSON.stringify({ ...real, members: [{ ...real.members[0], publicKey }] });
@@ -119,7 +123,7 @@ test('replacing the vault with one the attacker can read is refused, for session
 
 test('adding a member, or promoting a reader, without the owner is refused', async () => {
   const { r, vault, open } = await setup();
-  await vault.invite({ role: 'reader' });
+  await vault.invite('reader');
   const { body, sig } = JSON.parse(r.files()['vault.json']);
   for (const edit of [(b) => b.members.push({ ...b.members[0], id: 'evil' }), (b) => { b.members[1].role = 'writer'; }, (b) => b.members.pop()]) {
     const b = JSON.parse(body);
@@ -132,16 +136,15 @@ test('adding a member, or promoting a reader, without the owner is refused', asy
 test('an old vault.json with the current manifest is refused (a removed member cannot be put back)', async () => {
   const { r, vault, open } = await setup();
   const old = r.files()['vault.json'];
-  await vault.invite({ role: 'reader' });
+  await vault.invite('reader');
   r.tamper({ 'vault.json': old });
   await assert.rejects(open(), /does not belong to this vault.json/);
 });
 
 test('a reader who also controls the host still cannot write: the manifest needs a writer\'s signature', async () => {
   const { r, vault, open } = await setup();
-  const invited = await vault.invite({ role: 'reader' });
-  const reader = await openVault(await r.device(), { code: invited.code });
-  const s = reader.session();
+  const reader = await openVault(await r.device(), { code: await vault.invite('reader') });
+  const s = reader.session;
   const body = JSON.parse(JSON.parse(r.files()['vault.json']).body);
   const owner = body.members.find((m) => m.role === 'owner').id;
   // everything a reader has: the epoch key, so a perfectly good box, and a signing key of their own
@@ -162,10 +165,10 @@ test('nothing readable reaches the host: no content, names, commit messages, key
   const spy = { ...inner, commit: (rev, changes, message) => { sent.push(JSON.stringify(changes), message); return inner.commit(rev, changes, message); } };
   const { vault, recoveryCode } = await createVault(spy);
   await vault.store.commit((await vault.store.fetch()).revision, { 'canary-name.json': 'canary-content' }, 'canary-message');
-  const invite = await vault.invite({ name: 'canary-person' });
-  await vault.rotate();
+  const code = await vault.invite('reader', 'canary-person');
+  await vault.revoke((await vault.members())[0].id);
   const all = sent.join('\n') + JSON.stringify(r.server.files());
-  for (const secret of ['canary', recoveryCode, recoveryCode.replaceAll('-', ''), invite.code]) {
+  for (const secret of ['canary', recoveryCode, recoveryCode.replaceAll('-', ''), code]) {
     assert.ok(!all.includes(secret), secret);
     for (const shift of [0, 1, 2]) assert.ok(!all.includes(b64(utf8(secret).subarray(shift, shift + 3 * Math.floor((secret.length - shift) / 3)))), `${secret} in base64`);
   }

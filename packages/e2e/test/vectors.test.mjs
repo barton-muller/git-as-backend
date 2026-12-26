@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { memoryStore } from 'git-as-backend/store';
-import { openFromInbox, openVault } from '../src/index.js';
+import { openFromInbox } from '../src/inbox.js';
+import { openVault } from '../src/index.js';
 import { dump } from './helpers.mjs';
 
 test('the stored vault opens with every secret', async () => {
