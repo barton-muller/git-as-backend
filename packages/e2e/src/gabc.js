@@ -1,7 +1,8 @@
 // git-as-backend-central as a store, and links that carry an encryption key next to a share.
 //
-// The relay is given `secret` on every call, so the secret can never double as the encryption key. The link therefore holds
-// both, in the fragment (which browsers do not send), and only `shareId` and `secret` are ever passed to the relay.
+// The relay is given `secret` on every call, so the secret can never double as the encryption key. A link opens the relay's door
+// only; send the vault's code or passphrase another way. For convenience a link can carry a key too: it sits in the fragment
+// (which browsers do not send) and is never passed to the relay, but then whoever has the link has everything.
 import { Conflict } from 'git-as-backend/store';
 import { gitBlobId } from './bytes.js';
 import { NotAllowed } from './errors.js';
@@ -57,14 +58,17 @@ export function gabcStore({ endpoint, shareId, secret, token, callerId, fetch: f
 }
 
 const PART = /^[A-Za-z0-9_-]+$/;
-// key: an invite code (vault), a record key or an inbox public key
+// key, optional: an invite code (vault), a record key or an inbox public key
 export function shareLink(page, { shareId, secret, key }) {
-  if (![shareId, secret, key].every((x) => PART.test(x))) throw new NotAllowed('A link needs a share id, its secret and a key.');
+  const parts = [shareId, secret, ...(key === undefined ? [] : [key])];
+  if (!parts.every((x) => PART.test(x))) throw new NotAllowed('A link needs a share id and its secret, and a key without spaces or signs.');
   const url = new URL(page);
-  url.hash = `gabe=${shareId}.${secret}.${key}`;
+  url.hash = `gabe=${parts.join('.')}`;
   return url.href;
 }
 export function parseShareLink(link) {
-  const m = /#gabe=([^.&]+)\.([^.&]+)\.([^.&]+)$/.exec(link);
-  return m && m.slice(1).every((x) => PART.test(x)) ? { shareId: m[1], secret: m[2], key: m[3] } : null;
+  const parts = /#gabe=(.+)$/.exec(link)?.[1].split('.') ?? [];
+  if (parts.length < 2 || parts.length > 3 || !parts.every((x) => PART.test(x))) return null;
+  const [shareId, secret, key] = parts;
+  return { shareId, secret, ...(key ? { key } : {}) };
 }

@@ -18,7 +18,7 @@ Encrypting is the easy half. The host can also *change* what it stores, and so c
 |---|---|---|
 | Reader of the repo: leaked token, breach, repo made public by accident | Copy everything, history included, and guess passphrases offline forever | Any content |
 | Git host, or anyone with write access | Change, delete, reorder, replay, show devices different states | Content, or a state accepted that no member wrote |
-| gabc's operator | All of the above: the Worker decrypts the owner's repo token on every call | Same |
+| gabc's operator | All of the above. The Worker decrypts the **repo's access token** on every call, so it can read and write the repo. It never has a data key, so what it reads is ciphertext | Same |
 | Reader you invited | Read. With the host's help, write to the repo | A forged change accepted |
 | Member you removed | What they already read | Anything written afterwards |
 
@@ -61,6 +61,15 @@ So the format is ours and the primitives are not: WebCrypto for AES-GCM, HKDF an
 | **Guest book, comments** (gabc) | Record store with `addRecord`, record key in the link. `authorId` stays visible |
 | **Friends-only feed** (`docs/IDEAS.md`, section 4) | A vault in a public repo, readers by link. Works without a relay. Ciphertext in a public repo is copied for good, so only with codes, never a passphrase |
 
+### The usual gabc set-up: trust the people, not the Worker
+
+1. **A repo of its own** for each group, holding one vault, with a plain `rw` share.
+2. **A token for only that repo.** The separate repo limits the damage only if the token is limited too. A GitHub fine-grained token can be. A sign-in token usually is not: GitLab's and Codeberg's reach every repo of the owner. The starter hands gabc exactly that token, which is also short-lived (8 hours on GitHub), and nothing in gabc renews it.
+3. **Link and passphrase sent apart.** The link gets someone to the ciphertext. The passphrase, or better a code, opens it. Neither is enough alone.
+4. **One secret per person** (`vault.invite`), so that one can be removed.
+
+The Worker then sees ciphertext, sizes, times and addresses. It can refuse service, delete, or show old states, which devices detect as in section 2. It cannot read or forge. Record permissions are not needed, and neither is the record store, the one mode that shows the Worker readable fields. If everyone has an account on the git host, adding them to the repo works without gabc at all: gabc's gain is access without an account.
+
 What encryption costs an app:
 
 - **AI agents and other apps can no longer edit the files in the repo.** That is a main selling point of gab. An agent would need a code and the package.
@@ -76,7 +85,7 @@ What encryption costs an app:
 
 - **Recipients can revoke.** `/revoke` and `/revoke-member` ask only for the share's secret, which every recipient has. Any one of them can end the share for all. A separate owner secret would fix it.
 - **The Worker sees the repo token and the share secret on every call.** Its operator can write to the repo. With a vault that means it can break or delete data, but not read or forge it. Give gabc a fine-grained token for that one repo.
-- **The secret must not be reused as a key,** for the same reason. Links carry a separate one.
+- **The secret must not be reused as a key,** for the same reason. The vault has its own, which is never sent to the Worker.
 
 ## 6. How to show that it is secure
 

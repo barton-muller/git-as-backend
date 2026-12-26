@@ -17,7 +17,9 @@ export interface Vault {
   readonly freshness: 'verified' | 'first' | 'gap';
   session(): Session;
   members(): Promise<{ id: string; role: Role; name?: string }[]>;
+  /** Without a passphrase, makes a code and returns it. */
   invite(options?: { role?: 'writer' | 'reader'; name?: string }): Promise<{ code: string; member: string; anchor: Anchor }>;
+  invite(options: { role?: 'writer' | 'reader'; name?: string; passphrase: string }): Promise<{ member: string; anchor: Anchor }>;
   /** Removes a member and re-encrypts everything under a new key. False if there is no such member. */
   revoke(member: string): Promise<boolean>;
   rotate(): Promise<void>;
@@ -49,8 +51,8 @@ export interface ShareRef { shareId: string; secret: string }
 export function createShare(endpoint: string, options: { repoUrl: string; hostToken: string; permission: unknown; ownerId: string; branch?: string; folder?: string; mode?: 'open' | 'peer' }, fetchImpl?: typeof fetch): Promise<ShareRef>;
 export function revokeShare(endpoint: string, share: ShareRef, fetchImpl?: typeof fetch): Promise<{ ok: boolean }>;
 export function gabcStore(options: ShareRef & { endpoint: string; token?: string | (() => string | Promise<string>); callerId?: string; fetch?: typeof fetch }): Store;
-export function shareLink(page: string, parts: ShareRef & { key: string }): string;
-export function parseShareLink(link: string): (ShareRef & { key: string }) | null;
+export function shareLink(page: string, parts: ShareRef & { key?: string }): string;
+export function parseShareLink(link: string): (ShareRef & { key?: string }) | null;
 
 export class IntegrityError extends Error {}
 export class RollbackError extends Error {}

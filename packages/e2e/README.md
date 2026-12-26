@@ -49,13 +49,13 @@ Give `createVault` an empty folder, best in a new repo. Files that were ever com
 import { createShare, gabcStore, openVault, parseShareLink, shareLink } from 'git-as-backend-e2e';
 
 const share = await createShare(relay, { repoUrl, folder: 'household', hostToken, ownerId, permission: 'rw' });
-const link = shareLink('https://app.example/', { ...share, key: code });    // code from vault.invite()
+const link = shareLink('https://app.example/', share);                  // gets someone to the ciphertext, no further
+await vault.invite({ role: 'writer', name: 'Sam', passphrase });        // tell Sam the passphrase another way, not next to the link
 
-const { key, ...ref } = parseShareLink(location.href);
-const vault = await openVault(gabcStore({ endpoint: relay, ...ref }), { code: key });
+const vault = await openVault(gabcStore({ endpoint: relay, ...parseShareLink(location.href) }), { passphrase });
 ```
 
-The relay is sent the share's secret on every call, so it is never used as a key. The link carries a second one, in the fragment, that the relay never gets. Remove the fragment from the address bar after reading it.
+The relay never decrypts data and never gets the passphrase. It does decrypt the repo's access token on each call, so give the shared vault a repo of its own and `hostToken` a fine-grained token for only that repo. Leave out `passphrase` to get a random code instead, which cannot be guessed. `shareLink(page, { ...share, key: code })` puts both in one link: easier, but then the link is all anyone needs.
 
 **Record store**, when the relay must check each change:
 

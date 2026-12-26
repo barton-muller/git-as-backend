@@ -7,7 +7,7 @@ import { fakes } from 'git-as-backend/testing';
 import { mergeRecords, syncFiles } from 'git-as-backend/merge';
 import { memoryStore, storeFromUrl } from 'git-as-backend/store';
 import {
-  createShare, createVault, gabcStore, inboxPermission, IntegrityError, newInbox, newRecordKey, NotAllowed, openFromInbox, openVault, parseShareLink, recordStore, revokeShare,
+  createShare, createVault, gabcStore, inboxPermission, IntegrityError, LockedError, newInbox, newRecordKey, NotAllowed, openFromInbox, openVault, parseShareLink, recordStore, revokeShare,
   sealedLength, sealForInbox, shareLink,
 } from '../src/index.js';
 import { dump, put } from './helpers.mjs';
@@ -59,6 +59,25 @@ test('vault through the relay: a link with a share and a separate key; the relay
   assert.ok(!seen.some((x) => x.includes('canary') || x.includes('budget') || x.includes(got.key)));
   await revokeShare(ENDPOINT, got, relay);
   await assert.rejects(partner.store.fetch(), /share_not_found/);
+});
+
+test('link and passphrase sent apart: the link alone opens nothing, and the relay never gets the passphrase', { skip }, async () => {
+  const { seen, share, through, direct } = setup();
+  const { vault } = await createVault(await direct());
+  await put(vault, { a: 'canary' });
+  const passphrase = 'four words sent by phone';
+  const { member, code } = await vault.invite({ role: 'writer', passphrase });
+  assert.equal(code, undefined);
+  const ref = parseShareLink(shareLink('https://app.example/', await share('rw')));
+  assert.deepEqual(Object.keys(ref), ['shareId', 'secret']);
+  assert.ok((await through(ref).fetch()).files.manifest); // the link gets as far as ciphertext
+  for (const guess of [{ code: '0'.repeat(32) }, { passphrase: 'not the right one' }]) await assert.rejects(openVault(through(ref), guess), LockedError);
+  const friend = await openVault(through(ref), { passphrase });
+  await put(friend, { b: 'canary too' });
+  assert.deepEqual(await dump(vault), { a: 'canary', b: 'canary too' });
+  assert.ok(!seen.some((x) => x.includes('canary') || x.includes(passphrase)));
+  await vault.revoke(member);
+  await assert.rejects(openVault(through(ref), { passphrase }), LockedError);
 });
 
 test('vault through a read share: the relay refuses writes, and the vault would too', { skip }, async () => {
@@ -171,7 +190,9 @@ test('records: a field that is moved, replaced by clear text, or from another fi
 });
 
 test('links that are not complete are not links', () => {
-  assert.equal(parseShareLink('https://app.example/#gabe=a.b'), null);
+  assert.equal(parseShareLink('https://app.example/#gabe=a'), null);
+  assert.equal(parseShareLink('https://app.example/#gabe=a.b.c.d'), null);
+  assert.deepEqual(parseShareLink('https://app.example/#gabe=a.b'), { shareId: 'a', secret: 'b' });
   assert.equal(parseShareLink('https://app.example/#gabe=a.b.c%20d'), null);
   assert.throws(() => shareLink('https://app.example/', { shareId: 'a', secret: 'b', key: 'c.d' }), NotAllowed);
 });

@@ -221,21 +221,21 @@ function makeVault(inner, keys, { anchor = null, onAnchor = () => {} } = {}) {
       const { keyring: { body }, role } = await retry(load);
       return Promise.all(body.members.map(async (m) => ({ id: m.id, role: m.role, ...(role === 'owner' ? { name: (await openEscrow(body, m, keys.key)).name } : {}) })));
     },
-    // A code for someone else, or for a script. Send it over a channel you trust, never through the relay.
-    async invite({ role = 'reader', name = '' } = {}) {
+    // Access for someone else: a new code, or a passphrase you agreed on. Send it over a channel you trust, never through the relay.
+    async invite({ role = 'reader', name = '', passphrase } = {}) {
       if (!ROLES.includes(role) || role === 'owner') throw new NotAllowed('Invite a writer or a reader.');
       return retry(async () => {
         const s = await load();
         ownerOnly(s);
-        const code = newCode();
+        const code = passphrase === undefined ? newCode() : undefined;
         const { identity, publicKey } = await newIdentity(keys.vault);
         const member = await newMember({ identity, publicKey, role, name }, keys.key);
         const { body } = s.keyring;
         const { epochKey } = await unwrapEpoch(body, keys);
         member.wrap = await wrapFor(body, member.id, identity.key, epochKey);
-        const unlock = await newUnlock(parseSecret({ code }), identity);
+        const unlock = await newUnlock(parseSecret({ code, passphrase }), identity);
         await write(s, { body: { ...body, members: [...body.members, member], unlock: [...body.unlock, { ...unlock, member: member.id }] } });
-        return { code, member: member.id, anchor };
+        return { ...(code ? { code } : {}), member: member.id, anchor };
       });
     },
     // Removes a member and changes the key. They keep whatever they could already read, including the repo's history up to now.
@@ -269,8 +269,9 @@ export async function createVault(inner, { passphrase, raw, onAnchor, allowExist
   const snap = await inner.fetch();
   const existing = Object.keys(snap.files);
   if (existing.includes(KEYRING) || existing.includes(MANIFEST)) throw new NotAllowed('There is already a vault here. Open it instead.');
-  if (existing.length && !allowExistingFiles) {
-    throw new NotAllowed(`This folder has unencrypted files (${existing.slice(0, 3).join(', ')}). They stay in the repo's history even if deleted. Use a new repo, or pass allowExistingFiles.`);
+  const readable = existing.filter((p) => p !== 'README.md'); // a repo of its own needs a first commit, usually this
+  if (readable.length && !allowExistingFiles) {
+    throw new NotAllowed(`This folder has unencrypted files (${readable.slice(0, 3).join(', ')}). They stay in the repo's history even if deleted. Use a new repo, or pass allowExistingFiles.`);
   }
   const { identity, publicKey } = await newIdentity();
   const keys = await identityKeys(identity);
