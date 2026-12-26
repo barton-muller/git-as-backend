@@ -5,7 +5,7 @@ Research report, 26 December 2026. gab is git-as-backend, gabc is git-as-backend
 ## 1. Conclusions
 
 1. **It fits as a separate package, with no change to gab.** gab's store interface is small enough to wrap: `vault.store` takes and returns plain text, and `syncFiles` and an app's merge rules run on it unchanged, on every host.
-2. **gabc gets one mode:** trust the people, not the Worker. An encrypted vault in a repo of its own, a token for only that repo, random codes sent apart from the link. Permissions per record ("may only tick") need the Worker to read records, so they do not go together with this.
+2. **With gabc, encryption gets one mode:** trust the people, not the Worker. An encrypted vault in a repo of its own, a token for only that repo, random codes sent apart from the link. Permissions per record ("may only tick") need the Worker to read records, so they do not go together with this. Plain gabc shares remain for data that is no secret, such as a cleaning rota.
 3. **gabc had a hole that encryption would have made worse** (section 5). Any restricted permission could replace or delete a file that is not a JSON object, which every encrypted file is. Fixed on the branch, not deployed.
 4. **"Prove it is secure" is possible for the protocol, not for the product.** Section 6 says what was proved, tested and left open. Before real bank data goes in, get a review by a cryptographer.
 5. **The largest remaining risk is not the cryptography.** It is the web page that runs it: whoever can change the page's code gets the data (section 7).
@@ -66,7 +66,7 @@ So the format is ours and the primitives are not: WebCrypto for AES-GCM, HKDF an
 3. **A link and a code per person, sent apart.** The link gets someone to the ciphertext, the code opens it. Neither is enough alone.
 4. **Random codes only.** Nobody can choose a weak one.
 
-This is the only set-up the package and the starter offer. `checkToken` enforces the second point on the owner's device, because refusing a broad token at the Worker is too late: it has seen it. It cannot detect a token that also covers other *public* repos.
+This is the only encrypted set-up the package and the starter offer. `checkToken` enforces the second point on the owner's device, because refusing a broad token at the Worker is too late: it has seen it. It cannot detect a token that also covers other *public* repos.
 
 The price: GitHub only for the owner, a token to make by hand, and an expiry date (GitHub lets you choose it). When it expires, everyone has to be invited again, because gabc cannot swap the token of a share.
 
