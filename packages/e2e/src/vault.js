@@ -221,21 +221,21 @@ function makeVault(inner, keys, { anchor = null, onAnchor = () => {} } = {}) {
       const { keyring: { body }, role } = await retry(load);
       return Promise.all(body.members.map(async (m) => ({ id: m.id, role: m.role, ...(role === 'owner' ? { name: (await openEscrow(body, m, keys.key)).name } : {}) })));
     },
-    // Access for someone else: a new code, or a passphrase you agreed on. Send it over a channel you trust, never through the relay.
-    async invite({ role = 'reader', name = '', passphrase } = {}) {
+    // A new code for someone else. Send it over a channel you trust, never through the relay.
+    async invite({ role = 'reader', name = '' } = {}) {
       if (!ROLES.includes(role) || role === 'owner') throw new NotAllowed('Invite a writer or a reader.');
       return retry(async () => {
         const s = await load();
         ownerOnly(s);
-        const code = passphrase === undefined ? newCode() : undefined;
+        const code = newCode();
         const { identity, publicKey } = await newIdentity(keys.vault);
         const member = await newMember({ identity, publicKey, role, name }, keys.key);
         const { body } = s.keyring;
         const { epochKey } = await unwrapEpoch(body, keys);
         member.wrap = await wrapFor(body, member.id, identity.key, epochKey);
-        const unlock = await newUnlock(parseSecret({ code, passphrase }), identity);
+        const unlock = await newUnlock(parseSecret({ code }), identity);
         await write(s, { body: { ...body, members: [...body.members, member], unlock: [...body.unlock, { ...unlock, member: member.id }] } });
-        return { ...(code ? { code } : {}), member: member.id, anchor };
+        return { code, member: member.id, anchor };
       });
     },
     // Removes a member and changes the key. They keep whatever they could already read, including the repo's history up to now.
@@ -265,7 +265,7 @@ function makeVault(inner, keys, { anchor = null, onAnchor = () => {} } = {}) {
 }
 
 // Turns an empty folder into a vault. Returns { vault, recoveryCode }; the code is shown once and cannot be recovered.
-export async function createVault(inner, { passphrase, raw, onAnchor, allowExistingFiles = false } = {}) {
+export async function createVault(inner, { raw, onAnchor, allowExistingFiles = false } = {}) {
   const snap = await inner.fetch();
   const existing = Object.keys(snap.files);
   if (existing.includes(KEYRING) || existing.includes(MANIFEST)) throw new NotAllowed('There is already a vault here. Open it instead.');
@@ -276,7 +276,7 @@ export async function createVault(inner, { passphrase, raw, onAnchor, allowExist
   const { identity, publicKey } = await newIdentity();
   const keys = await identityKeys(identity);
   const recoveryCode = newCode();
-  const secrets = [{ code: recoveryCode }, ...(passphrase !== undefined ? [{ passphrase }] : []), ...(raw !== undefined ? [{ raw }] : [])];
+  const secrets = [{ code: recoveryCode }, ...(raw !== undefined ? [{ raw }] : [])];
   const unlock = await Promise.all(secrets.map(async (s) => ({ ...await newUnlock(parseSecret(s), identity), member: identity.member })));
   const epochKey = random(32);
   const members = [await newMember({ identity, publicKey, role: 'owner' }, keys.key)];
@@ -287,7 +287,7 @@ export async function createVault(inner, { passphrase, raw, onAnchor, allowExist
   return { vault: api, recoveryCode };
 }
 
-// Opens a vault with { code }, { passphrase }, { raw } or { session }. Pass the `anchor` this device kept, and onAnchor to keep new ones.
+// Opens a vault with { code }, { raw } or { session }. Pass the `anchor` this device kept, and onAnchor to keep new ones.
 export async function openVault(inner, secret, options) {
   let keys = secret.session;
   if (!keys) {

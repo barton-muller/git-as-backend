@@ -6,7 +6,7 @@ class E2EError extends Error {
 export class IntegrityError extends E2EError {}
 // Authentic, but older than (or a different branch from) what this device has already seen.
 export class RollbackError extends E2EError {}
-// Wrong code or passphrase, or this member was removed.
+// Wrong code, or this member was removed.
 export class LockedError extends E2EError {}
 // The caller asked for something this member or this store may not do.
 export class NotAllowed extends E2EError {}

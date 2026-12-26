@@ -1,6 +1,6 @@
 (* The vault protocol of docs/SPEC.md, with ideal cryptography (Dolev-Yao). The public channel c is the repo: the attacker is
    the git host and the relay together, sees everything, and decides what every device receives.
-   Left out: sequence numbers and anchors (tests cover them), sizes and timing, passphrase guessing. *)
+   Left out: sequence numbers and anchors (tests cover them), sizes and timing. *)
 free c: channel.
 type key. type skey. type pkey. type role. type epoch. type id. type coins.
 

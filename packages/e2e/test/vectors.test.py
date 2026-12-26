@@ -14,7 +14,7 @@ v = json.loads((here / "vectors.json").read_text())
 if "--add-inbox-item" in sys.argv:
     v["pythonItem"] = seal(v["inbox"]["publicKey"], v["inbox"]["value"], "item-2")
     (here / "vectors.json").write_text(json.dumps(v, ensure_ascii=False, indent=1) + "\n")
-for name in ("recoveryCode", "passphrase", "readerCode"):
+for name in ("recoveryCode", "readerCode"):
     assert decrypt(v["files"].__getitem__, v[name]) == v["expected"], name
     print("ok  ", name)
 for path, text in v["files"].items():

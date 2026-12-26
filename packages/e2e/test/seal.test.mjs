@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import * as fc from 'fast-check';
 import { b64, encodeList, formatCode, pad, padmeLength, parseCode, unb64, unpad } from '../src/bytes.js';
 import { importMaster, open, seal } from '../src/seal.js';
-import { sealedLength } from '../src/index.js';
 
 const bytes = fc.uint8Array({ maxLength: 600 });
 
@@ -49,9 +48,4 @@ test('codes survive retyping', () => {
     assert.deepEqual(parseCode(formatCode(x).toLowerCase().replaceAll('0', 'o').replaceAll('1', 'l')), x);
   }));
   assert.equal(parseCode('U'.repeat(32)), null);
-});
-
-test('sealedLength is what a field takes', async () => {
-  const k = await importMaster(new Uint8Array(32));
-  for (const n of [0, 1, 63, 64, 100, 5000]) assert.equal((await seal(k, ['f'], pad(new Uint8Array(n), 64))).length, sealedLength(n), String(n));
 });

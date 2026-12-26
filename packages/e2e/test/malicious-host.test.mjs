@@ -155,24 +155,12 @@ test('a reader who also controls the host still cannot write: the manifest needs
   }
 });
 
-test('hostile passphrase settings are refused before any work is done', async () => {
-  const r = await repo();
-  await createVault(await r.device(), { passphrase: 'correct horse battery' });
-  // the owner's signature protects them; an attacker's own keyring reaches the bounds check instead
-  const { publicKey, pkcs8 } = await newSigner();
-  const signer = await importSigner(pkcs8);
-  const body = JSON.stringify({ v: 1, vault: b64(await sha256(unb64(publicKey))), epoch: 1, members: [{ id: 'x', role: 'owner', publicKey }], unlock: [{ id: 'u', kind: 'passphrase', kdf: { m: 4e9, t: 1e9, p: 1, salt: 'AAAA' }, box: 'gabe1.' }] });
-  r.tamper({ 'vault.json': JSON.stringify({ body, sig: await sign(signer, ['keyring', body]) }) });
-  await assert.rejects(openVault(await r.device(), { passphrase: 'correct horse battery' }), /out of range/);
-});
-
 test('nothing readable reaches the host: no content, names, commit messages, keys, and sizes are rounded', async () => {
   const r = await repo();
   const sent = [];
   const inner = await r.device();
   const spy = { ...inner, commit: (rev, changes, message) => { sent.push(JSON.stringify(changes), message); return inner.commit(rev, changes, message); } };
-  const passphrase = 'canary passphrase 123';
-  const { vault, recoveryCode } = await createVault(spy, { passphrase });
+  const { vault, recoveryCode } = await createVault(spy);
   await vault.store.commit((await vault.store.fetch()).revision, { 'canary-name.json': 'canary-content' }, 'canary-message');
   const invite = await vault.invite({ name: 'canary-person' });
   await vault.rotate();

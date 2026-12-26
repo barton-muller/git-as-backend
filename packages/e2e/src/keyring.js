@@ -2,61 +2,45 @@
 //
 //   vault id   SHA-256 of the owner's public signing key, so a vault cannot be swapped for another one
 //   member     { id, role, publicKey, wrap: box(member key, epoch key), escrow: box(owner key, { key, name }) }
-//   unlock     { id, kind, kdf?, box: box(code | passphrase | raw secret, { vault, member, key, signer }) }
+//   unlock     { id, kind, box: box(code | raw secret, { vault, member, key, signer }) }
 //
 // The owner keeps each member's key in escrow, so removing someone re-wraps the new epoch key for the rest without them online.
-import { argon2idAsync } from '@noble/hashes/argon2.js';
 import { b64, CODE_BYTES, digest, formatCode, parseCode, random, sha256, text, unb64, utf8 } from './bytes.js';
 import { IntegrityError, LockedError, NotAllowed } from './errors.js';
 import { importMaster, importSigner, newSigner, open, seal, sign, verify } from './seal.js';
 
 export const ROLES = ['owner', 'writer', 'reader'];
-export const KDF = { m: 65536, t: 3, p: 1 }; // Argon2id, 64 MiB
-const KDF_LIMITS = { m: [19456, 1048576], t: [1, 16], p: [1, 8] }; // vault.json is untrusted until opened: refuse to be made to hang
-const MIN_PASSPHRASE = 12;
 
 const newId = () => b64(random(9));
 const json = (bytes) => JSON.parse(text(bytes));
 
-async function secretKey(secret, kdf) {
-  if (secret.kind !== 'passphrase') return importMaster(secret.bytes);
-  const ok = kdf && Object.entries(KDF_LIMITS).every(([k, [lo, hi]]) => Number.isInteger(kdf[k]) && kdf[k] >= lo && kdf[k] <= hi);
-  if (!ok) throw new IntegrityError('The passphrase settings in vault.json are out of range.');
-  return importMaster(await argon2idAsync(utf8(secret.passphrase.normalize('NFKC')), unb64(kdf.salt), { m: kdf.m, t: kdf.t, p: kdf.p, dkLen: 32 }));
-}
-
-// { code } | { passphrase } | { raw }: raw is any 32 high-entropy bytes, such as a passkey's PRF output.
-export function parseSecret({ code, passphrase, raw }) {
+// { code } | { raw }: raw is 32 high-entropy bytes, such as a passkey's PRF output. There are no chosen passphrases on purpose: the
+// repo and its history can be guessed at offline forever, and 160 random bits are the only thing that makes that hopeless.
+export function parseSecret({ code, raw }) {
   if (code !== undefined) {
     const bytes = parseCode(code);
     if (!bytes) throw new LockedError('That code is not complete. It has 32 letters and digits.');
     return { kind: 'code', bytes };
   }
-  if (passphrase !== undefined) return { kind: 'passphrase', passphrase };
   if (raw instanceof Uint8Array && raw.length >= 32) return { kind: 'raw', bytes: raw };
-  throw new NotAllowed('Give a code, a passphrase, or at least 32 raw bytes.');
+  throw new NotAllowed('Give a code, or at least 32 raw bytes.');
 }
 
 export async function newUnlock(secret, identity) {
-  if (secret.kind === 'passphrase' && [...secret.passphrase].length < MIN_PASSPHRASE) {
-    throw new NotAllowed(`Use a passphrase of at least ${MIN_PASSPHRASE} characters: the repo's history can be attacked offline forever.`);
-  }
   const id = newId();
-  const kdf = secret.kind === 'passphrase' ? { ...KDF, salt: b64(random(16)) } : undefined;
-  const box = await seal(await secretKey(secret, kdf), ['unlock', id, secret.kind], utf8(JSON.stringify(identity)));
-  return { id, kind: secret.kind, ...(kdf ? { kdf } : {}), box };
+  return { id, kind: secret.kind, box: await seal(await importMaster(secret.bytes), ['unlock', id, secret.kind], utf8(JSON.stringify(identity))) };
 }
 
 export async function unlockIdentity(body, secret) {
   for (const u of body.unlock.filter((x) => x.kind === secret.kind)) {
     let identity;
-    const key = await secretKey(secret, u.kdf);
+    const key = await importMaster(secret.bytes);
     try { identity = json(await open(key, ['unlock', u.id, u.kind], u.box)); } catch { continue; }
     // the box is authentic (only a holder of the secret can make it), so the vault it names is the one to trust
     if (identity.vault !== body.vault) throw new IntegrityError('This is not the vault your secret belongs to. Someone replaced vault.json.');
     return identity;
   }
-  throw new LockedError(secret.kind === 'passphrase' ? 'Wrong passphrase.' : 'Wrong code, or this access was removed.');
+  throw new LockedError('Wrong code, or this access was removed.');
 }
 
 export const newCode = () => formatCode(random(CODE_BYTES));

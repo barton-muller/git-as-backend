@@ -6,8 +6,8 @@ Enough to write another implementation. `tools/decrypt.py` was written this way 
 
 - `b64`: base64url without padding. `digest(s)`: `b64(SHA-256(UTF-8(s)))`.
 - `list(a, b, ...)`: for each item, its UTF-8 byte length as u32 big endian, then the bytes. Numbers are written in decimal. Every list below starts with `"gabe1"`.
-- `pad(x)`: `x | 0x80 | 0x00...` up to the [Padmé](https://petsymposium.org/popets/2019/popets-2019-0056.php) length of `len(x) + 1`, at least 256 bytes (64 for record fields).
-- Secrets: a **code** is 20 random bytes in Crockford base32 (`O`=`0`, `I`=`L`=`1`, dashes and case ignored). A **passphrase** is NFKC-normalised UTF-8.
+- `pad(x)`: `x | 0x80 | 0x00...` up to the [Padmé](https://petsymposium.org/popets/2019/popets-2019-0056.php) length of `len(x) + 1`, at least 256 bytes.
+- Secrets: a **code** is 20 random bytes in Crockford base32 (`O`=`0`, `I`=`L`=`1`, dashes and case ignored). **Raw** is 32 or more random bytes, such as a passkey's PRF output. Nothing chosen by a person is a secret here.
 
 ## Box
 
@@ -43,9 +43,9 @@ epoch    integer, grows with every key change
 members  [{ id, role: owner|writer|reader, publicKey, wrap, escrow }]
            wrap   = box(member key, ("epoch", vault, epoch, id), epoch key)
            escrow = box(owner's member key, ("escrow", vault, id), {"key", "name"})
-unlock   [{ id, member, kind: code|passphrase|raw, kdf?: { m, t, p, salt }, box }]
+unlock   [{ id, member, kind: code|raw, box }]
            box    = box(S, ("unlock", id, kind), {"vault", "member", "key", "signer"})
-           S      = the code's bytes | Argon2id(passphrase, salt, m KiB, t, p, 32 bytes) | the raw bytes
+           S      = the code's bytes | the raw bytes
 ```
 
 `key` is the member key (32 bytes), `signer` the PKCS#8 signing key, both `b64`.
@@ -80,10 +80,6 @@ Files that no manifest names are ignored.
 One commit with the changed `d/` files, a new `manifest` and, if membership changed, `vault.json`, on top of the revision that was verified. The host's conflict check turns a lost race into `Conflict`. The commit message is always `Update`.
 
 A key change (`revoke`, `rotate`) makes a new epoch key, wraps it for every remaining member with the keys in escrow, and writes every file again under new names, in one commit. Old epoch keys are not kept in the new `vault.json`; they are in the repo's history.
-
-## Record field
-
-`box(record key, ("field", path, record id, field name), pad64(JSON value))`, in place of the value.
 
 ## Inbox
 

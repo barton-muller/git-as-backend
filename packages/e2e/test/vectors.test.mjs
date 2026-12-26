@@ -10,7 +10,7 @@ test('the stored vault opens with every secret', async () => {
   const v = JSON.parse(readFileSync(new URL('./vectors.json', import.meta.url), 'utf8'));
   const store = memoryStore();
   await store.commit(null, v.files);
-  for (const secret of [{ code: v.recoveryCode }, { passphrase: v.passphrase }, { code: v.readerCode }]) assert.deepEqual(await dump(await openVault(store, secret)), v.expected);
+  for (const secret of [{ code: v.recoveryCode }, { code: v.readerCode }]) assert.deepEqual(await dump(await openVault(store, secret)), v.expected);
 });
 
 test('the stored inbox items open: one sealed here, one sealed by tools/seal.py', async () => {

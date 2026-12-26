@@ -4,7 +4,7 @@
 Written from docs/SPEC.md, so it is both the escape hatch if the app disappears and a second implementation of the format.
 
     pip install cryptography
-    python decrypt.py path/to/clone/finance out/        # asks for the code or passphrase
+    python decrypt.py path/to/clone/finance out/        # asks for the code
 """
 import argparse
 import base64
@@ -15,14 +15,12 @@ import json
 import re
 import struct
 import sys
-import unicodedata
 from pathlib import Path
 
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
@@ -75,32 +73,26 @@ def unpad(data: bytes) -> bytes:
     return body[:-1]
 
 
-def parse_code(secret: str) -> bytes | None:
+def parse_code(secret: str) -> bytes:
     clean = re.sub(r"[\s-]", "", secret.upper()).translate(str.maketrans("OIL", "011"))
     if len(clean) != 32 or any(c not in ALPHABET for c in clean):
-        return None
+        raise VaultError("a code has 32 letters and digits")
     return int("".join(f"{ALPHABET.index(c):05b}" for c in clean), 2).to_bytes(20)
 
 
 def unlock(body: dict, secret: str) -> dict:
     code = parse_code(secret)
     for u in body["unlock"]:
-        if u["kind"] == "code" and code:
-            key = code
-        elif u["kind"] == "passphrase":
-            k = u["kdf"]
-            kdf = Argon2id(salt=unb64(k["salt"]), length=32, iterations=k["t"], lanes=k["p"], memory_cost=k["m"])
-            key = kdf.derive(unicodedata.normalize("NFKC", secret).encode())
-        else:
+        if u["kind"] != "code":
             continue
         try:
-            identity = json.loads(open_box(key, ("unlock", u["id"], u["kind"]), u["box"]))
+            identity = json.loads(open_box(code, ("unlock", u["id"], u["kind"]), u["box"]))
         except VaultError:
             continue
         if identity["vault"] != body["vault"]:
-            raise VaultError("vault.json was replaced: it is not the vault this secret belongs to")
+            raise VaultError("vault.json was replaced: it is not the vault this code belongs to")
         return identity
-    raise VaultError("wrong code or passphrase")
+    raise VaultError("wrong code")
 
 
 def decrypt(read, secret: str) -> dict[str, str]:
@@ -150,7 +142,7 @@ def main() -> None:
     # bytes, not text mode: the digests cover the exact line ends
     read = lambda p: (args.vault / p).read_bytes().decode()  # noqa: E731
     try:
-        files = decrypt(read, getpass.getpass("Code or passphrase: "))
+        files = decrypt(read, getpass.getpass("Code: "))
     except VaultError as e:
         sys.exit(str(e))
     root = args.out.resolve()

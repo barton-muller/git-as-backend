@@ -12,7 +12,6 @@ const MUTANTS = [
   ['keyring signature', 'keyring.js', "!(await verify(owner.publicKey, ['keyring', envelope.body], envelope.sig))", 'false'],
   ['vault id belongs to the owner key', 'keyring.js', 'id !== body.vault || ', ''],
   ['vault id in the unlock box', 'keyring.js', 'identity.vault !== body.vault', 'false'],
-  ['passphrase setting limits', 'keyring.js', 'if (!ok) throw', 'if (false) throw'],
   ['pinned vault id', 'vault.js', 'body.vault !== keys.vault', 'false'],
   ['reader role on read', 'vault.js', "!author || author.role === 'reader'", '!author'],
   ['manifest signature', 'vault.js', "!(await verify(author.publicKey, ['manifest', body.vault, body.epoch, by, box], sig))", 'false'],
@@ -23,12 +22,13 @@ const MUTANTS = [
   ['content digest', 'vault.js', '(await digest(box)) !== sha', 'false'],
   ['commit message', 'vault.js', 'inner.commit(expected, changes, MESSAGE)', 'inner.commit(expected, changes, [...puts.values()].join())'],
   ['padding', 'vault.js', 'pad(concat(encodeList([path]), utf8(body)))', 'pad(concat(encodeList([path]), utf8(body)), 0)'],
-  ['clear text in a sealed file list', 'records.js', 'if (refused !== undefined) throw', 'if (false) throw'],
-  ['record context', 'records.js', "['field', path, id, field]", "['field']"],
+  ['fine-grained token', 'gabc.js', 'if (!/^github_pat_\\w+$/.test(token)) throw', 'if (false) throw'],
+  ['token for one repo', 'gabc.js', 'if (others.length) throw', 'if (false) throw'],
+  ['private repo', 'gabc.js', 'if (isPrivate !== true) throw', 'if (false) throw'],
   ['(control: nothing removed)', 'inbox.js', "const PREFIX = 'gabi1.';", "const PREFIX = 'gabi1.' ;", 'same'],
 ];
 
-const SUITES = { 'seal.js': ['seal', 'malicious-host'], 'keyring.js': ['malicious-host'], 'vault.js': ['malicious-host'], 'records.js': ['gabc'], all: ['vault', 'malicious-host', 'gabc', 'seal'] };
+const SUITES = { 'seal.js': ['seal', 'malicious-host'], 'keyring.js': ['malicious-host'], 'vault.js': ['malicious-host'], 'gabc.js': ['gabc'], 'inbox.js': ['gabc'], all: ['vault', 'malicious-host', 'gabc', 'seal'] };
 
 const run = ([name, file, from, to, equivalent]) => new Promise((resolve) => {
   const dir = mkdtempSync(join(tmpdir(), 'mutant-'));

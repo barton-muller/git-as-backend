@@ -60,29 +60,28 @@ test('a commit on a stale revision is a Conflict', async () => {
   await assert.rejects(vault.store.commit(revision, { a: '2' }), Conflict);
 });
 
-test('passphrase, raw secret (passkey PRF) and session open the same vault; keys in a session cannot be exported', async () => {
+test('raw secret (passkey PRF), a second code and session open the same vault; keys in a session cannot be exported', async () => {
   const r = await repo();
   const raw = crypto.getRandomValues(new Uint8Array(32));
   const { vault, recoveryCode } = await createVault(await r.device(), { raw });
   await put(vault, { a: '1' });
-  await vault.addUnlock({ code: recoveryCode }, { passphrase: 'Ünusual staple battery' });
-  const nfd = 'Ünusual staple battery'.normalize('NFD');
-  for (const secret of [{ raw }, { passphrase: nfd }, { session: structuredClone(vault.session()) }]) {
+  await vault.addUnlock({ code: recoveryCode }, { code: '0123-4567-89AB-CDEF-GHJK-MNPQ-RSTV-WXYZ' });
+  for (const secret of [{ raw }, { code: '0123456789abcdefghjkmnpqrstvwxyz' }, { session: structuredClone(vault.session()) }]) {
     assert.deepEqual(await dump(await openVault(await r.device(), secret)), { a: '1' });
   }
   for (const k of [vault.session().key, vault.session().signer]) {
     assert.equal(k.extractable, false);
     await assert.rejects(crypto.subtle.exportKey(k.type === 'secret' ? 'raw' : 'pkcs8', k));
   }
-  await assert.rejects(openVault(await r.device(), { passphrase: 'wrong wrong wrong' }), LockedError);
   await assert.rejects(openVault(await r.device(), { raw: new Uint8Array(32) }), LockedError);
   await assert.rejects(openVault(await r.device(), { code: '0000-0000-0000-0000-0000-0000-0000-0000' }), LockedError);
   await assert.rejects(openVault(await r.device(), { code: 'short' }), LockedError);
 });
 
-test('refuses short passphrases, a folder with readable files, and a second vault', async () => {
+test('refuses chosen passphrases, a folder with readable files, and a second vault', async () => {
   const r = await repo();
-  await assert.rejects(createVault(await r.device(), { passphrase: 'short' }), NotAllowed);
+  await assert.rejects(openVault(await r.device(), { passphrase: 'correct horse battery staple' }), NotAllowed);
+  await assert.rejects(createVault(await r.device(), { raw: new Uint8Array(16) }), NotAllowed);
   r.tamper({ 'old.json': '{}' });
   await assert.rejects(createVault(await r.device()), /history/);
   await createVault(await r.device(), { allowExistingFiles: true });
