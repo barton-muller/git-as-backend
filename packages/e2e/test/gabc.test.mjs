@@ -7,7 +7,7 @@ import { fakes } from 'git-as-backend/testing';
 import { syncFiles } from 'git-as-backend/merge';
 import { storeFromUrl } from 'git-as-backend/store';
 import {
-  checkToken, createShare, createVault, gabcStore, inboxPermission, IntegrityError, invitePerson, LockedError, newInbox, NotAllowed, openFromInbox, openVault, parseShareLink,
+  createShare, createVault, gabcStore, inboxPermission, IntegrityError, invitePerson, LockedError, newInbox, NotAllowed, openFromInbox, openVault, parseShareLink,
   removePerson, sealForInbox, shareLink,
 } from '../src/index.js';
 import { dump, put } from './helpers.mjs';
@@ -18,19 +18,17 @@ const { default: worker } = skip ? {} : await import(`${dir}/src/index.js`);
 const { fakeKV } = skip ? {} : await import(`${dir}/test/fake-kv.mjs`);
 
 const endpoint = 'https://relay.example';
-const repoUrl = 'https://github.com/me/data';
-const token = 'github_pat_11AAA_bbb';
+const token = 'github_pat_11AAA_bbb'; // the fakes of the other hosts take any token
 
-function setup() {
-  const server = fakes.github('me/data');
+function setup(kind = 'github') {
+  const server = fakes[kind]('me/data');
+  const repoUrl = kind === 'github' ? 'https://github.com/me/data' : 'https://git.example.org/me/data';
   server.seed({ 'README.md': 'hello' });
-  const github = { isPrivate: true, reaches: ['me/data'], calls: [] };
   const host = async (url, init) => {
     const { pathname } = new URL(url);
-    github.calls.push(pathname);
-    if (pathname === '/user/repos') return Response.json(github.reaches.map((full_name) => ({ full_name })));
+    if (pathname === '/user/repos') return Response.json([{ full_name: 'me/data' }]);
     const res = await server.fetch(url, init);
-    return pathname === '/repos/me/data' && res.ok ? Response.json({ ...await res.json(), private: github.isPrivate }) : res;
+    return pathname === '/repos/me/data' && res.ok ? Response.json({ ...await res.json(), private: true }) : res;
   };
   const seen = []; // everything the relay is sent or answers, and everything in its KV
   const kv = skip ? null : fakeKV();
@@ -44,15 +42,15 @@ function setup() {
     return new Response(body, { status: res.status });
   };
   return {
-    server, github, seen, net,
+    server, seen, net,
     access: { endpoint, repoUrl, token, ownerId: 'me' },
     through: (share) => gabcStore({ endpoint, ...share, fetch: net }),
     direct: () => storeFromUrl(repoUrl, { token, fetch: server.fetch }),
   };
 }
 
-test('invite, work together, remove: the link alone opens nothing and the relay sees neither content nor code', { skip }, async () => {
-  const { seen, net, access, through, direct } = setup();
+for (const kind of ['github', 'gitlab', 'forgejo']) test(`${kind}: invite, work together, remove: the link alone opens nothing and the relay sees neither content nor code`, { skip }, async () => {
+  const { seen, net, access, through, direct } = setup(kind);
   const { vault } = await createVault(await direct());
   await put(vault, { 'budget.json': '{"canary":1}' });
   const sam = await invitePerson(vault, { ...access, role: 'writer', name: 'Samantha' }, net);
@@ -90,23 +88,6 @@ test('a reader is refused by the relay, and would be by the vault', { skip }, as
   assert.deepEqual(await dump(reader), { a: '1' });
   await assert.rejects(put(reader, { a: '2' }), NotAllowed);
   await assert.rejects(put(await openVault(through(share), { code: recoveryCode }), { a: '2' }), /does not allow/); // even with the owner's code
-});
-
-test('only a fine-grained token for one private repo is ever handed to the relay', async () => {
-  const { github, seen, net, access } = setup();
-  const attempt = (o) => createShare(endpoint, { ...access, permission: 'rw', ...o }, net);
-  for (const bad of ['ghp_classic', 'ghu_signin', 'gho_oauth', 'glpat-gitlab', '']) await assert.rejects(attempt({ token: bad }), /fine-grained/);
-  assert.equal(github.calls.length, 0); // refused before it is sent anywhere
-  for (const url of ['https://gitlab.com/me/data', 'https://github.com.evil.example/me/data', 'https://github.com/me', 'http://github.com/me/data']) {
-    await assert.rejects(attempt({ repoUrl: url }), /github.com/);
-  }
-  github.reaches = ['me/data', 'me/private-diary'];
-  await assert.rejects(attempt(), /also reaches me\/private-diary/);
-  github.reaches = ['Me/Data'];
-  await checkToken(`${repoUrl}.git`, token, net);
-  github.isPrivate = false;
-  await assert.rejects(attempt(), /public/);
-  assert.deepEqual(seen, []);
 });
 
 test('inbox: a contributor adds sealed items it cannot read back, change or remove; the owner opens them', { skip }, async () => {

@@ -35,7 +35,7 @@ export function inboxPermission(file: string, maxLength?: number): object;
 
 export interface ShareRef { shareId: string; secret: string }
 export function createShare(endpoint: string, options: { repoUrl: string; token: string; permission: unknown; ownerId: string; folder?: string }, fetchImpl?: typeof fetch): Promise<ShareRef>;
-/** Throws NotAllowed unless this is a fine-grained GitHub token that reaches one private repo. */
+/** Throws NotAllowed when the host shows that the token reaches more than this repo, or that the repo is not private. What the host does not tell counts as fine. */
 export function checkToken(repoUrl: string, token: string, fetchImpl?: typeof fetch): Promise<void>;
 export function invitePerson(vault: Vault, options: { endpoint: string; repoUrl: string; token: string; ownerId: string; folder?: string; role?: 'writer' | 'reader'; name?: string }, fetchImpl?: typeof fetch): Promise<{ share: ShareRef; code: string; member: string }>;
 export function removePerson(vault: Vault, options: { endpoint: string; share: ShareRef; member: string }, fetchImpl?: typeof fetch): Promise<void>;

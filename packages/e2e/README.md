@@ -46,8 +46,16 @@ Give `createVault` an empty folder, best in a new repo. Files that were ever com
 
 The people are trusted, the relay is not. There is one way to set it up:
 
-1. A private GitHub repo that holds nothing but this vault.
-2. A [fine-grained token](https://github.com/settings/personal-access-tokens/new) for only that repo, with Contents: read and write.
+1. A private repo that holds nothing but this vault.
+2. A token for only that repo, with an expiry date you can live with:
+
+   | Host | Token | Permissions |
+   |---|---|---|
+   | GitHub | [Fine-grained](https://github.com/settings/personal-access-tokens/new), "Only select repositories" | Contents: read and write |
+   | GitLab 19.2 or later | [Fine-grained](https://docs.gitlab.com/auth/tokens/fine_grained_access_tokens/), one selected project | Project: read. Branch: read, create. Commit: create. Repository: read. Under User, Personal Access Token: read, so that the reach can be checked |
+   | GitLab, older or paid | [Project access token](https://docs.gitlab.com/user/project/settings/project_access_tokens/), role Developer or higher | `api` |
+   | Forgejo 15 or later | [Specific repositories](https://forgejo.org/docs/v15.0/user/authentication/token-scope/) | repository: read and write |
+
 3. A link and a random code per person, sent by different routes.
 
 ```js
@@ -61,7 +69,13 @@ await removePerson(vault, { endpoint: relay, share, member });
 const vault = await openVault(gabcStore({ endpoint: relay, ...parseShareLink(location.href) }), { code });
 ```
 
-The relay moves ciphertext. It decrypts the *token* on each call, never data, and never gets a code. `createShare` and `invitePerson` therefore run `checkToken` before anything is sent to it. They refuse sign-in tokens, classic tokens, other hosts, public repos, and a token that also reaches another private repo. They cannot notice that a token also covers other *public* repos: select one repo. When the token expires, every share made with it stops.
+The relay moves ciphertext. It decrypts the *token* on each call, never data, and never gets a code. `createShare` and `invitePerson` therefore run `checkToken` before anything is sent to it. It refuses what the host shows to be too broad, and a repo that is not private. **What a host does not tell counts as fine**, so select one repo and do not rely on the check:
+
+- **GitHub:** sign-in and classic tokens are refused, and tokens that see another private repo. Other *public* repos do not show.
+- **GitLab:** exact from 19.5 if the token may read itself. Otherwise personal tokens are refused when recognised, and tokens that list another private project.
+- **Forgejo, Gitea, Codeberg:** refused if the token can open another private repo.
+
+When the token expires, every share made with it stops.
 
 ## Inbox
 

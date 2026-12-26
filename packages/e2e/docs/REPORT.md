@@ -62,13 +62,13 @@ So the format is ours and the primitives are not: WebCrypto for AES-GCM, HKDF an
 ### The usual gabc set-up: trust the people, not the Worker
 
 1. **A private repo of its own** for each group, holding one vault.
-2. **A fine-grained GitHub token for only that repo.** The separate repo limits the damage only if the token is limited too. Sign-in tokens usually are not: GitLab's and Codeberg's reach every repo of the owner.
+2. **A token for only that repo.** The separate repo limits the damage only if the token is limited too. GitHub, GitLab (all tiers since 19.2) and Forgejo (since 15) have such tokens. Sign-in tokens usually are not limited: GitLab's and Codeberg's reach every repo of the owner.
 3. **A link and a code per person, sent apart.** The link gets someone to the ciphertext, the code opens it. Neither is enough alone.
 4. **Random codes only.** Nobody can choose a weak one.
 
-This is the only encrypted set-up the package and the starter offer. `checkToken` enforces the second point on the owner's device, because refusing a broad token at the Worker is too late: it has seen it. It cannot detect a token that also covers other *public* repos.
+This is the only encrypted set-up the package and the starter offer. `checkToken` enforces the second point on the owner's device, because refusing a broad token at the Worker is too late: it has seen it. It refuses what the host shows to be too broad and accepts what it cannot find out: on GitHub, for example, a token that also covers other *public* repos passes. How exact it is per host is in the README.
 
-The price: GitHub only for the owner, a token to make by hand, and an expiry date (GitHub lets you choose it). When it expires, everyone has to be invited again, because gabc cannot swap the token of a share.
+The price: a token to make by hand, and an expiry date. When it expires, everyone has to be invited again, because gabc cannot swap the token of a share.
 
 The Worker then sees ciphertext, sizes, times and addresses. It can refuse service, delete, or show old states, which devices detect as in section 2. It cannot read or forge. If everyone has an account on the git host, adding them to the repo works without gabc at all: gabc's gain is access without an account.
 

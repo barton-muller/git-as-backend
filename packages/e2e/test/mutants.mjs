@@ -22,13 +22,13 @@ const MUTANTS = [
   ['content digest', 'vault.js', '(await digest(box)) !== sha', 'false'],
   ['commit message', 'vault.js', 'inner.commit(expected, changes, MESSAGE)', 'inner.commit(expected, changes, [...puts.values()].join())'],
   ['padding', 'vault.js', 'pad(concat(encodeList([path]), utf8(body)))', 'pad(concat(encodeList([path]), utf8(body)), 0)'],
-  ['fine-grained token', 'gabc.js', 'if (!/^github_pat_\\w+$/.test(token)) throw', 'if (false) throw'],
-  ['token for one repo', 'gabc.js', 'if (others.length) throw', 'if (false) throw'],
-  ['private repo', 'gabc.js', 'if (isPrivate !== true) throw', 'if (false) throw'],
+  ['fine-grained token', 'token.js', 'if (refused) throw', 'if (false) throw'],
+  ['token for one repo', 'token.js', 'if (other) throw', 'if (false) throw'],
+  ['private repo', 'token.js', 'if (host.isPrivate(repo) === false) throw', 'if (false) throw'],
   ['(control: nothing removed)', 'inbox.js', "const PREFIX = 'gabi1.';", "const PREFIX = 'gabi1.' ;", 'same'],
 ];
 
-const SUITES = { 'seal.js': ['seal', 'malicious-host'], 'keyring.js': ['malicious-host'], 'vault.js': ['malicious-host'], 'gabc.js': ['gabc'], 'inbox.js': ['gabc'], all: ['vault', 'malicious-host', 'gabc', 'seal'] };
+const SUITES = { 'seal.js': ['seal', 'malicious-host'], 'keyring.js': ['malicious-host'], 'vault.js': ['malicious-host'], 'gabc.js': ['gabc'], 'token.js': ['token'], 'inbox.js': ['gabc'], all: ['vault', 'malicious-host', 'gabc', 'seal'] };
 
 const run = ([name, file, from, to, equivalent]) => new Promise((resolve) => {
   const dir = mkdtempSync(join(tmpdir(), 'mutant-'));
